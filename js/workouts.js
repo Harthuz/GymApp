@@ -1,0 +1,141 @@
+// Aba Treinos: lista + editor
+const Workouts = {
+  editing: null,
+
+  render() {
+    const s = Store.state;
+    const banner = $('#activeBanner');
+    if (s.active) {
+      const done = s.active.logs.flat().filter(x => x.done).length;
+      banner.innerHTML = `<div class="banner">
+        <div><b>${esc(s.active.workoutName)}</b><div class="muted small">Em andamento · ${done} séries feitas · ${fmtClock((Date.now() - s.active.startedAt) / 1000)}</div></div>
+        <button class="btn primary sm" data-act="resume">Continuar</button></div>`;
+    } else banner.innerHTML = '';
+
+    const list = $('#workoutList');
+    if (!s.workouts.length) {
+      list.innerHTML = `<div class="empty">Nenhum treino ainda.<br>Crie um, peça para a IA ou importe um JSON.</div>`;
+      return;
+    }
+    list.innerHTML = s.workouts.map(w => {
+      const avg = Store.avgDuration(w.id);
+      const dur = avg ? `~${fmtMin(avg)} (média real)` : `~${fmtMin(estimateDuration(w))} (estimado)`;
+      const last = Store.lastSessionOf(w.id);
+      const sets = w.exercises.reduce((a, e) => a + (e.sets || 0), 0);
+      return `<div class="card wcard" data-id="${w.id}">
+        <h3>${esc(w.name)}</h3>
+        <div class="meta">${w.exercises.length} exercícios · ${sets} séries · ${dur}${last ? ` · último: ${fmtDate(last.startedAt)}` : ''}</div>
+        ${w.description ? `<p class="muted small" style="margin:-4px 0 8px">${esc(w.description)}</p>` : ''}
+        <ul>${w.exercises.slice(0, 6).map(e => `<li>${esc(e.name)} <span class="muted">${e.sets}×${esc(e.reps)}</span></li>`).join('')}${w.exercises.length > 6 ? `<li class="muted">+${w.exercises.length - 6}…</li>` : ''}</ul>
+        <div class="row-actions">
+          <button class="btn primary" data-act="start">▶ Iniciar</button>
+          <button class="btn sm" data-act="edit">Editar</button>
+          <button class="btn sm" data-act="json">JSON</button>
+          <button class="btn sm danger" data-act="del">Apagar</button>
+        </div></div>`;
+    }).join('');
+  },
+
+  bind() {
+    $('#btnNewWorkout').onclick = () => this.openEditor(null);
+    $('#btnAiWorkout').onclick = () => {
+      App.go('chat');
+      $('#chatInput').value = 'Crie um treino para hoje de ';
+      $('#chatInput').focus();
+    };
+    $('#activeBanner').onclick = e => { if (e.target.closest('[data-act="resume"]')) Player.resume(); };
+    $('#workoutList').onclick = async e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const id = btn.closest('[data-id]').dataset.id;
+      const w = Store.workout(id);
+      switch (btn.dataset.act) {
+        case 'start': Player.start(id); break;
+        case 'edit': this.openEditor(w); break;
+        case 'json':
+          await copyText(JSON.stringify({ treinos: [workoutToJSON(w)] }, null, 2));
+          toast('JSON do treino copiado');
+          break;
+        case 'del':
+          if (confirm(`Apagar "${w.name}"? O histórico das sessões continua salvo.`)) { Store.deleteWorkout(id); this.render(); }
+          break;
+      }
+    };
+
+    $('#btnEditorClose').onclick = () => this.closeEditor();
+    $('#editor').onclick = e => { if (e.target.id === 'editor') this.closeEditor(); };
+    $('#btnAddEx').onclick = () => {
+      this.collect();
+      this.editing.exercises.push({ name: '', sets: 3, reps: '10', rest: 90, weight: null, notes: '' });
+      this.renderEditorExercises();
+      const inputs = $$('#edExercises .ex-name');
+      inputs[inputs.length - 1]?.focus();
+    };
+    $('#edExercises').onclick = e => {
+      const btn = e.target.closest('[data-ex]');
+      if (!btn) return;
+      this.collect();
+      const i = +btn.closest('.ex-edit').dataset.i;
+      const arr = this.editing.exercises;
+      if (btn.dataset.ex === 'up' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+      if (btn.dataset.ex === 'down' && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+      if (btn.dataset.ex === 'rm') arr.splice(i, 1);
+      this.renderEditorExercises();
+    };
+    $('#btnEditorSave').onclick = () => {
+      this.collect();
+      const w = this.editing;
+      w.exercises = w.exercises.filter(e => e.name.trim());
+      if (!w.name.trim()) return toast('Dê um nome ao treino');
+      if (!w.exercises.length) return toast('Adicione pelo menos um exercício');
+      Store.upsertWorkout(w);
+      this.closeEditor();
+      this.render();
+      toast('Treino salvo');
+    };
+  },
+
+  openEditor(w) {
+    this.editing = w ? JSON.parse(JSON.stringify(w)) : { id: uid(), name: '', description: '', createdAt: Date.now(), exercises: [{ name: '', sets: 3, reps: '10', rest: 90, weight: null, notes: '' }] };
+    $('#editorTitle').textContent = w ? 'Editar treino' : 'Novo treino';
+    $('#edName').value = this.editing.name;
+    $('#edDesc').value = this.editing.description || '';
+    this.renderEditorExercises();
+    $('#editor').classList.remove('hidden');
+  },
+
+  closeEditor() { $('#editor').classList.add('hidden'); this.editing = null; },
+
+  renderEditorExercises() {
+    $('#edExercises').innerHTML = this.editing.exercises.map((e, i) => `
+      <div class="ex-edit" data-i="${i}">
+        <div class="head">
+          <input class="ex-name" value="${esc(e.name)}" placeholder="Exercício ${i + 1}" />
+          <button class="icon-btn" data-ex="up" title="Subir">↑</button>
+          <button class="icon-btn" data-ex="down" title="Descer">↓</button>
+          <button class="icon-btn" data-ex="rm" title="Remover">✕</button>
+        </div>
+        <div class="grid">
+          <label>Séries<input class="ex-sets" inputmode="numeric" value="${e.sets}" /></label>
+          <label>Reps<input class="ex-reps" value="${esc(e.reps)}" /></label>
+          <label>Desc. (s)<input class="ex-rest" inputmode="numeric" value="${e.rest}" /></label>
+          <label>Peso kg<input class="ex-weight" inputmode="decimal" value="${e.weight ?? ''}" /></label>
+        </div>
+        <label>Observações<input class="ex-notes" value="${esc(e.notes || '')}" /></label>
+      </div>`).join('');
+  },
+
+  collect() {
+    const w = this.editing;
+    w.name = $('#edName').value.trim();
+    w.description = $('#edDesc').value.trim();
+    w.exercises = $$('#edExercises .ex-edit').map(el => ({
+      name: $('.ex-name', el).value.trim(),
+      sets: Math.max(1, parseInt($('.ex-sets', el).value, 10) || 3),
+      reps: $('.ex-reps', el).value.trim() || '10',
+      rest: Math.max(0, parseInt($('.ex-rest', el).value, 10) || 90),
+      weight: num($('.ex-weight', el).value),
+      notes: $('.ex-notes', el).value.trim(),
+    }));
+  },
+};
