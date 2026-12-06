@@ -1,64 +1,165 @@
-# Treino — app de academia (v1)
+<p align="center">
+  <img src="docs/hero.png" alt="Treino — telas do treino em slides" width="100%" />
+</p>
 
-Web app mobile-first, HTML/CSS/JS puro, sem build e sem dependências. Os dados ficam no `localStorage` do navegador.
+<h1 align="center">Treino</h1>
 
-## Rodar
+<p align="center">
+  App de academia <b>mobile-first</b> com o treino em slides verticais estilo TikTok, um timer de descanso com alarme, a evolução de carga em gráfico e um chat com a IA que roda no seu computador.
+  <br />
+  Use como <b>PWA</b> no navegador ou instale o <b>APK Android</b>. HTML, CSS e JavaScript puros, sem dependências.
+</p>
 
-- **Windows:** dê dois cliques em `iniciar.bat` (usa Node.js ou, se não houver, Python) e abra `http://localhost:8080`.
-- Manual: `node server.js 8080` ou `python -m http.server 8080 --bind 0.0.0.0`.
-- O servidor imprime os IPs da máquina. No celular (mesma rede ou VPN) abra `http://IP-DO-PC:8080`.
-- Também abre com dois cliques no `index.html`, mas sem service worker/notificação.
+<p align="center">
+  <a href="../../releases/latest"><img alt="Baixar APK" src="https://img.shields.io/badge/Android-baixar%20APK-c6f432?style=for-the-badge&logo=android&logoColor=11140a&labelColor=c6f432" /></a>
+</p>
 
-> **Notificações e instalação exigem HTTPS** (ou `localhost`). Pelo IP em HTTP o app abre e o alarme sonoro/vibração funcionam,
-> mas não instala nem notifica. Veja "Instalar como app".
+<p align="center">
+  <a href="../../releases"><img alt="Release" src="https://img.shields.io/github/v/release/Harthuz/GymApp?style=flat-square&color=c6f432&labelColor=171a20&label=versão" /></a>
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-instalável-c6f432?style=flat-square&labelColor=171a20" />
+  <img alt="Offline" src="https://img.shields.io/badge/offline-sim-c6f432?style=flat-square&labelColor=171a20" />
+  <img alt="Dependências" src="https://img.shields.io/badge/dependências-0-c6f432?style=flat-square&labelColor=171a20" />
+  <img alt="IA local" src="https://img.shields.io/badge/IA-Ollama%20%7C%20LM%20Studio-c6f432?style=flat-square&labelColor=171a20" />
+</p>
 
-## Instalar como app (PWA)
+---
 
-O navegador só instala PWA em **HTTPS** ou em `localhost`.
+## Sumário
 
-- **No PC:** abra `http://localhost:8080` no Chrome/Edge e toque em **⬇ Instalar** (canto superior direito) ou no ícone de instalar da barra de endereço.
-- **No celular, via Tailscale (mais fácil):** no PC rode `tailscale serve --bg 8080`. Ele mostra um endereço `https://seu-pc.xxxx.ts.net` com certificado válido. Abra no celular e instale.
-- **No celular, via outra VPN/rede (mkcert):**
-  1. Instale o [mkcert](https://github.com/FiloSottile/mkcert) no PC e rode `mkcert -install`.
-  2. Na pasta do app: `mkdir certs` e `mkcert -cert-file certs/cert.pem -key-file certs/key.pem IP-DO-PC localhost`.
-  3. Instale no celular a CA do mkcert (`mkcert -CAROOT` mostra onde está o `rootCA.pem`). No Android: Configurações → Segurança → Instalar certificado CA. No iPhone: instale o perfil e ative em Ajustes → Geral → Sobre → Confiança de Certificados.
-  4. Rode `iniciar.bat` — o servidor sobe também em `https://IP-DO-PC:8443`.
-- **Android (Chrome):** botão **⬇ Instalar** no app.
-- **iPhone:** Safari → Compartilhar → **Adicionar à Tela de Início**. Notificações no iOS só funcionam com o app aberto pelo ícone (iOS 16.4+).
+- [Funcionalidades](#funcionalidades)
+- [Telas](#telas)
+- [Instalar](#instalar)
+  - [Android (APK)](#android-apk)
+  - [PWA no navegador](#pwa-no-navegador)
+- [Rodar localmente](#rodar-localmente)
+- [Chat com IA local](#chat-com-ia-local)
+- [Importar treino por JSON](#importar-treino-por-json)
+- [Releases](#releases)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Roadmap](#roadmap)
 
-O que o PWA faz:
-- Abre em tela cheia, sem barra do navegador, com ícone próprio e atalhos (Treinos, Chat, Importar) ao segurar o ícone.
-- Funciona **offline** (o app inteiro fica em cache; só o chat precisa da VPN).
-- Quando houver arquivos novos, aparece **"Nova versão disponível → Atualizar"**. Ao publicar mudanças, aumente `VERSION` no `sw.js`.
-- Pede ao navegador para não apagar os dados salvos (armazenamento persistente).
+## Funcionalidades
 
-## Fluxo
+- **Treino em slides verticais.** Você arrasta para cima e passa por visão geral → exercício → descanso → próximo exercício → … → resumo. A navegação é inspirada no [wger](https://wger.de).
+- **Registro rápido de séries.** Os campos já vêm preenchidos com os valores da última vez. Se você repetiu, basta tocar em ✓.
+- **Evolução por exercício.** Cada exercício mostra a carga máxima de cada treino em gráfico, o seu recorde e o que você fez na última vez.
+- **Timer de descanso.** Começa sozinho no slide de descanso e tem −15s, pausa, +15s e pular. No zero, toca bipes como um despertador, vibra e notifica. No APK, toca **mesmo com a tela bloqueada**.
+- **Resumo do treino.** Mostra duração, séries, volume, comparação com o último treino e o histórico de cada exercício, com ▲/▼.
+- **Três jeitos de criar treinos:** pelo editor, pedindo ao chat com a IA local, ou importando o JSON que o ChatGPT (ou outra IA) gerar a partir do prompt pronto.
+- **PWA e APK:** instala no celular e no PC, funciona offline e tem atalhos no ícone.
+- **Seus dados, no seu aparelho.** Tudo fica salvo localmente. Há backup e restauração em JSON.
 
-1. **Treinos** → escolha um treino → **Iniciar**.
-2. Slides verticais (arraste para cima):
-   - Visão geral: exercícios, séries e duração média (real, se já fez; estimada, se não).
-   - Exercício: última vez que fez, gráfico de evolução da carga, campos de reps/peso por série (✓ conclui; se o campo estiver vazio usa o valor da última vez).
-   - Descanso: timer que começa sozinho; no zero toca bipes estilo despertador, vibra e notifica. −15s / pausa / +15s / pular.
-   - … repete …
-   - Resumo: duração, séries, volume, comparação com o último treino e o histórico de cada exercício. **Finalizar e salvar**.
-3. Fechar (✕) no meio do treino não perde nada — aparece "Continuar" na aba Treinos.
+## Telas
 
-## Chat (IA local)
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-treinos.png" width="230" alt="Lista de treinos" /><br /><sub><b>Treinos</b><br />seus treinos e duração média</sub></td>
+    <td align="center"><img src="docs/screenshots/02-visao-geral.png" width="230" alt="Visão geral do treino" /><br /><sub><b>1º slide</b><br />o treino completo e a duração</sub></td>
+    <td align="center"><img src="docs/screenshots/03-exercicio.png" width="230" alt="Slide de exercício" /><br /><sub><b>Exercício</b><br />última vez, gráfico e séries</sub></td>
+    <td align="center"><img src="docs/screenshots/04-descanso.png" width="230" alt="Timer de descanso" /><br /><sub><b>Descanso</b><br />timer com alarme e notificação</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/05-resumo.png" width="230" alt="Resumo do treino" /><br /><sub><b>Último slide</b><br />hoje comparado aos treinos anteriores</sub></td>
+    <td align="center"><img src="docs/screenshots/06-historico.png" width="230" alt="Histórico por exercício" /><br /><sub><b>Histórico</b><br />evolução de cada exercício</sub></td>
+    <td align="center"><img src="docs/screenshots/07-chat.png" width="230" alt="Chat com IA local" /><br /><sub><b>Chat</b><br />IA local cria o treino na hora</sub></td>
+    <td align="center"><img src="docs/screenshots/08-importar.png" width="230" alt="Importar JSON" /><br /><sub><b>Importar</b><br />prompt pronto e colar o JSON</sub></td>
+  </tr>
+</table>
 
-Aba **Chat → Conexão com a IA local**. Qualquer servidor com API compatível com OpenAI (`/v1/chat/completions`):
+### Fluxo do treino
 
-| Servidor | URL base |
+```
+Treinos ──▶ Iniciar
+              │
+              ▼
+   ┌──────────────────┐   ↑   ┌──────────────┐   ↑   ┌───────────┐   ↑        ↑   ┌──────────┐
+   │ Visão geral      │ ────▶ │ Exercício 1  │ ────▶ │ Descanso  │ ────▶ … ────▶ │ Resumo   │
+   │ duração, lista   │       │ reps + peso  │       │ ⏰ alarme  │               │ salvar   │
+   └──────────────────┘       └──────────────┘       └───────────┘               └──────────┘
+```
+
+Se você fechar o app no meio do treino, nada se perde: aparece **Continuar** na aba Treinos.
+
+## Instalar
+
+### Android (APK)
+
+1. Baixe o **`Treino-vX.Y.Z.apk`** em **[Releases → última versão](../../releases/latest)**, direto pelo celular.
+2. Abra o arquivo. Se o Android pedir, permita **"Instalar apps desconhecidos"**.
+3. Permita as **notificações**. É por elas que o alarme do descanso aparece com a tela bloqueada.
+
+Requisito: Android 8.0 ou mais novo. Detalhes, recursos nativos, build e assinatura estão em **[docs/ANDROID.md](docs/ANDROID.md)**.
+
+### PWA no navegador
+
+O navegador só instala PWA em **HTTPS** ou em **`localhost`**.
+
+| Onde | Como |
 |---|---|
-| Ollama | `http://IP:11434/v1` (inicie com `OLLAMA_ORIGINS=*` e `OLLAMA_HOST=0.0.0.0`) |
-| LM Studio | `http://IP:1234/v1` (ative CORS e "serve on local network") |
-| llama.cpp server | `http://IP:8080/v1` |
+| **PC** (Chrome/Edge) | Abra `http://localhost:8080` → botão **⬇ Instalar** |
+| **Celular via Tailscale** | No PC: `tailscale serve --bg 8080` → abra o `https://seu-pc.xxxx.ts.net` no celular |
+| **Celular via outra VPN** | Gere um certificado com o [mkcert](https://github.com/FiloSottile/mkcert) (veja abaixo) → `https://IP-DO-PC:8443` |
+| **iPhone** | Safari → Compartilhar → **Adicionar à Tela de Início** (notificações no iOS 16.4+) |
 
-O app envia como contexto seus treinos e as últimas sessões. Quando a IA responde com um bloco JSON de treino, aparecem os botões **Salvar** e **Salvar e iniciar**.
-O código fica em `js/chat.js` (`systemPrompt()` e `send()`).
+<details>
+<summary><b>HTTPS com mkcert</b></summary>
 
-## Importar JSON
+```bash
+mkcert -install
+mkdir certs
+mkcert -cert-file certs/cert.pem -key-file certs/key.pem 192.168.0.10 localhost   # use o IP do seu PC
+node server.js    # sobe HTTP em :8080 e HTTPS em :8443
+```
 
-Aba **Importar**: descreva o que quer, toque em **Copiar prompt**, cole no ChatGPT e cole a resposta de volta. O app aceita a resposta com ou sem ```json.
+Depois instale no celular a CA do mkcert. O comando `mkcert -CAROOT` mostra onde fica o `rootCA.pem`.
+- **Android:** Configurações → Segurança → Instalar certificado CA.
+- **iPhone:** instale o perfil e ative em Ajustes → Geral → Sobre → Confiança de Certificados.
+
+A pasta `certs/` está no `.gitignore` e o servidor nunca a serve.
+</details>
+
+## Rodar localmente
+
+Você precisa de **Node.js** *ou* **Python**, só para servir os arquivos.
+
+```bash
+git clone https://github.com/Harthuz/GymApp.git
+cd GymApp
+node server.js            # ou: python -m http.server 8080 --bind 0.0.0.0
+```
+
+No Windows, basta dar dois cliques em **`iniciar.bat`**.
+
+Abra `http://localhost:8080`. O servidor mostra também os IPs da máquina, para você abrir no celular pela mesma rede ou pela VPN.
+
+Ao publicar alterações no PWA, aumente `VERSION` no [`sw.js`](sw.js). O app mostra **"Nova versão disponível → Atualizar"**.
+
+## Chat com IA local
+
+Em **Chat → Conexão com a IA local**, informe a URL e o modelo. O botão **Testar conexão** lista os modelos disponíveis. Funciona com qualquer servidor compatível com a API da OpenAI (`/v1/chat/completions`, com streaming):
+
+| Servidor | URL base | Observação |
+|---|---|---|
+| [Ollama](https://ollama.com) | `http://IP:11434/v1` | inicie com `OLLAMA_HOST=0.0.0.0` e `OLLAMA_ORIGINS=*` |
+| [LM Studio](https://lmstudio.ai) | `http://IP:1234/v1` | ative *CORS* e *Serve on local network* |
+| llama.cpp `server` | `http://IP:8080/v1` | |
+| vLLM / LocalAI | `http://IP:PORTA/v1` | |
+
+A IA recebe como contexto os seus treinos e as últimas sessões, então pode montar o treino do dia com base no seu histórico. Quando ela responde com um bloco JSON de treino, aparecem os botões **💾 Salvar** e **▶ Salvar e iniciar**.
+
+> **PWA em HTTPS:** o servidor da IA também precisa estar em HTTPS (o navegador bloqueia conteúdo misto). O **APK** não tem essa restrição e aceita `http://` direto.
+
+O código está em [`js/chat.js`](js/chat.js): o contexto é montado em `systemPrompt()` e a chamada à IA fica em `send()`.
+
+## Importar treino por JSON
+
+Na aba **Importar**:
+1. Descreva o que você quer.
+2. Toque em **📋 Copiar prompt**.
+3. Cole no ChatGPT.
+4. Cole a resposta de volta no app.
+
+Ele aceita a resposta com ou sem a marcação ` ```json `, ignora vírgulas sobrando e mostra uma prévia antes de importar.
 
 ```json
 {
@@ -67,32 +168,80 @@ Aba **Importar**: descreva o que quer, toque em **Copiar prompt**, cole no ChatG
       "nome": "Treino A - Peito e Tríceps",
       "descricao": "Hipertrofia",
       "exercicios": [
-        { "nome": "Supino reto com barra", "series": 4, "repeticoes": "8-10",
-          "descanso_segundos": 90, "peso_sugerido_kg": 40, "observacoes": "" }
+        {
+          "nome": "Supino reto com barra",
+          "series": 4,
+          "repeticoes": "8-10",
+          "descanso_segundos": 90,
+          "peso_sugerido_kg": 40,
+          "observacoes": "Desça controlando"
+        }
       ]
     }
   ]
 }
 ```
 
-A evolução é acompanhada pelo **nome do exercício** (sem diferenciar maiúsculas e acentos), então mantenha os nomes consistentes.
+| Campo | Tipo | Obrigatório |
+|---|---|---|
+| `nome` | texto | ✅ |
+| `series` | inteiro | padrão 3 |
+| `repeticoes` | texto (`"10"`, `"8-12"`) | padrão `"10"` |
+| `descanso_segundos` | inteiro | padrão 90 |
+| `peso_sugerido_kg` | número ou `null` | — |
+| `observacoes` | texto | — |
 
-## Estrutura
+O app também aceita as chaves em inglês (`workouts`, `exercises`, `sets`, `reps`, `rest`, `weight`, `notes`).
+
+> A evolução de cada exercício é acompanhada pelo **nome** (sem diferenciar maiúsculas e acentos). Mantenha os nomes iguais entre os treinos.
+
+## Releases
+
+Cada versão é publicada em **[Releases](../../releases)** com o APK anexado e as notas tiradas do [CHANGELOG](CHANGELOG.md).
+
+Para publicar uma nova versão:
+1. Crie a seção `## [1.0.1] - AAAA-MM-DD` no `CHANGELOG.md`.
+2. Envie a tag:
+   ```bash
+   git tag v1.0.1
+   git push origin v1.0.1
+   ```
+
+O workflow [`release-apk.yml`](.github/workflows/release-apk.yml) compila e assina o APK e cria o Release. Para assinar sempre com a mesma chave (necessário para atualizar o app sem desinstalar), configure os secrets descritos em [docs/ANDROID.md → Assinatura](docs/ANDROID.md#assinatura).
+
+## Estrutura do projeto
 
 ```
-index.html            telas
-css/style.css         visual (tema escuro, mobile-first)
-js/store.js           dados + consultas de histórico
-js/format.js          formato JSON, prompt, validação
-js/player.js          slides, registro de séries, timer, resumo
-js/alarm.js           bipe, vibração, notificação
-js/chat.js            cliente da IA local
-js/workouts.js        lista e editor de treinos
-js/history.js         histórico + backup
-js/import.js          aba Importar
-js/pwa.js             instalação, atualização, armazenamento persistente
-sw.js                 offline + clique na notificação
-manifest.webmanifest  nome, ícones, atalhos do PWA
-icons/                ícones PNG (Android, iPhone, maskable)
-server.js             servidor estático (HTTP + HTTPS se houver certs/)
+├── index.html             telas (abas, player, editor)
+├── css/style.css          tema escuro, mobile-first
+├── js/
+│   ├── util.js            helpers ($, formatação, clipboard)
+│   ├── store.js           dados em localStorage + consultas de histórico
+│   ├── format.js          formato JSON, prompt externo, validação
+│   ├── charts.js          gráfico de linha em SVG
+│   ├── alarm.js           bipe (WebAudio), vibração, notificação, alarme nativo
+│   ├── pwa.js             instalação, atualização, armazenamento persistente
+│   ├── workouts.js        lista e editor de treinos
+│   ├── player.js          slides, registro de séries, timer, resumo
+│   ├── history.js         histórico + backup
+│   ├── chat.js            cliente OpenAI-compatível (streaming)
+│   ├── import.js          aba Importar
+│   └── app.js             inicialização, navegação, botão voltar
+├── sw.js                  service worker (offline + notificação)
+├── manifest.webmanifest   nome, ícones, atalhos
+├── icons/                 ícones PNG (any, maskable, apple-touch)
+├── android/               app Android (WebView) + build-apk.sh
+├── .github/workflows/     release automático do APK
+├── server.js              servidor estático (HTTP + HTTPS opcional)
+├── iniciar.bat            atalho para Windows
+├── CHANGELOG.md
+└── docs/                  imagens e documentação do Android
 ```
+
+## Roadmap
+
+- [ ] Sincronizar os dados com o PC (mesmo histórico no celular e no computador)
+- [ ] Timer também entre as séries
+- [ ] Ferramentas para a IA ler e alterar treinos diretamente
+- [ ] Gráfico de volume semanal e estimativa de 1RM
+- [ ] Biblioteca de exercícios com vídeo/GIF
