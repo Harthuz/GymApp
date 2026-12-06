@@ -1,0 +1,22 @@
+# certificados HTTPS locais (mkcert)
+certs/
+*.pem
+
+# sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# editores
+.vscode/
+.idea/
+node_modules/
+
+# Android: build e chave de assinatura (NUNCA versionar a chave)
+android/build/
+android/keystore/
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.idsig
