@@ -50,7 +50,7 @@ const Alarm = {
     o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.13);
   },
 
-  start(title = 'Descanso acabou!', body = 'Bora pra próxima série 💪') {
+  start(title = 'Descanso acabou!', body = 'Bora pra próxima série') {
     this.stop();
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
     this.stopAt = Date.now() + 30000; // toca por até 30s

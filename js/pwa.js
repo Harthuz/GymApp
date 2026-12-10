@@ -21,7 +21,7 @@ const PWA = {
     window.addEventListener('appinstalled', () => {
       this.deferred = null;
       this.renderButton();
-      toast('App instalado! 🎉');
+      toast('App instalado!');
     });
     this.renderButton();
     this.registerSW();
@@ -31,7 +31,7 @@ const PWA = {
   renderButton() {
     const box = $('#topActions');
     const show = !this.standalone && (this.deferred || this.isIOS);
-    box.innerHTML = show ? `<button class="btn primary sm" id="btnInstall">⬇ Instalar</button>` : '';
+    box.innerHTML = show ? `<button class="btn primary sm" id="btnInstall">${ic('smartphone')} Instalar</button>` : '';
     if (show) $('#btnInstall').onclick = () => this.install();
   },
 
@@ -47,7 +47,7 @@ const PWA = {
       this.showSheet(`<h2>Instalar no iPhone</h2>
         <ol class="steps">
           <li>Abra este endereço no <b>Safari</b>.</li>
-          <li>Toque em <b>Compartilhar</b> <span class="kbd">⬆︎</span> na barra de baixo.</li>
+          <li>Toque em <b>Compartilhar</b> <span class="kbd">${ic('share')}</span> na barra de baixo.</li>
           <li>Escolha <b>Adicionar à Tela de Início</b>.</li>
           <li>Abra o app pelo ícone <b>Treino</b> (no iOS 16.4+ as notificações só funcionam assim).</li>
         </ol>`);
@@ -97,7 +97,7 @@ const PWA = {
     if ($('.update-bar')) return;
     const bar = document.createElement('div');
     bar.className = 'update-bar';
-    bar.innerHTML = `<span>Nova versão disponível</span><button class="btn primary sm">Atualizar</button>`;
+    bar.innerHTML = `<span>${ic('refresh-cw')} Nova versão disponível</span><button class="btn primary sm">Atualizar</button>`;
     bar.querySelector('button').onclick = () => { this.updateRequested = true; worker.postMessage('SKIP_WAITING'); bar.remove(); };
     document.body.appendChild(bar);
   },

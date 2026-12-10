@@ -9,7 +9,7 @@ const Workouts = {
       const done = s.active.logs.flat().filter(x => x.done).length;
       banner.innerHTML = `<div class="banner">
         <div><b>${esc(s.active.workoutName)}</b><div class="muted small">Em andamento · ${done} séries feitas · ${fmtClock((Date.now() - s.active.startedAt) / 1000)}</div></div>
-        <button class="btn primary sm" data-act="resume">Continuar</button></div>`;
+        <button class="btn primary sm" data-act="resume">${ic('play')} Continuar</button></div>`;
     } else banner.innerHTML = '';
 
     const list = $('#workoutList');
@@ -28,10 +28,10 @@ const Workouts = {
         ${w.description ? `<p class="muted small" style="margin:-4px 0 8px">${esc(w.description)}</p>` : ''}
         <ul>${w.exercises.slice(0, 6).map(e => `<li>${esc(e.name)} <span class="muted">${e.sets}×${esc(e.reps)}</span></li>`).join('')}${w.exercises.length > 6 ? `<li class="muted">+${w.exercises.length - 6}…</li>` : ''}</ul>
         <div class="row-actions">
-          <button class="btn primary" data-act="start">▶ Iniciar</button>
-          <button class="btn sm" data-act="edit">Editar</button>
-          <button class="btn sm" data-act="json">JSON</button>
-          <button class="btn sm danger" data-act="del">Apagar</button>
+          <button class="btn primary" data-act="start">${ic('play')} Iniciar</button>
+          <button class="btn" data-act="edit">${ic('pencil')} Editar</button>
+          <button class="btn" data-act="json" aria-label="Copiar JSON" title="Copiar JSON">${ic('braces')}</button>
+          <button class="btn danger" data-act="del" aria-label="Apagar">${ic('trash-2')}</button>
         </div></div>`;
     }).join('');
   },
@@ -111,9 +111,9 @@ const Workouts = {
       <div class="ex-edit" data-i="${i}">
         <div class="head">
           <input class="ex-name" value="${esc(e.name)}" placeholder="Exercício ${i + 1}" />
-          <button class="icon-btn" data-ex="up" title="Subir">↑</button>
-          <button class="icon-btn" data-ex="down" title="Descer">↓</button>
-          <button class="icon-btn" data-ex="rm" title="Remover">✕</button>
+          <button class="icon-btn" data-ex="up" title="Subir">${ic('arrow-up')}</button>
+          <button class="icon-btn" data-ex="down" title="Descer">${ic('arrow-down')}</button>
+          <button class="icon-btn" data-ex="rm" title="Remover">${ic('x')}</button>
         </div>
         <div class="grid">
           <label>Séries<input class="ex-sets" inputmode="numeric" value="${e.sets}" /></label>

@@ -33,7 +33,7 @@ public class AlarmReceiver extends BroadcastReceiver {
 
         Notification n = new Notification.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_timer)
-                .setContentTitle(title == null || title.isEmpty() ? "Descanso acabou! ⏰" : title)
+                .setContentTitle(title == null || title.isEmpty() ? "Descanso acabou!" : title)
                 .setContentText(body == null ? "" : body)
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setColor(0xFFC6F432)

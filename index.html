@@ -27,8 +27,8 @@
     <section class="view active" id="view-treinos">
       <div id="activeBanner"></div>
       <div class="row-actions">
-        <button class="btn primary" id="btnNewWorkout">+ Novo treino</button>
-        <button class="btn" id="btnAiWorkout">✨ Criar com IA</button>
+        <button class="btn primary" id="btnNewWorkout"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Novo treino</button>
+        <button class="btn" id="btnAiWorkout"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> Criar com IA</button>
       </div>
       <div id="workoutList" class="list"></div>
     </section>
@@ -44,8 +44,8 @@
         <h3>Backup</h3>
         <p class="muted small">Os dados ficam salvos neste navegador. Exporte de vez em quando.</p>
         <div class="row-actions">
-          <button class="btn" id="btnExport">Exportar tudo</button>
-          <label class="btn">Restaurar<input type="file" id="fileRestore" accept=".json,application/json" hidden /></label>
+          <button class="btn" id="btnExport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Exportar tudo</button>
+          <label class="btn"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> Restaurar<input type="file" id="fileRestore" accept=".json,application/json" hidden /></label>
         </div>
       </div>
     </section>
@@ -53,7 +53,7 @@
     <!-- CHAT -->
     <section class="view" id="view-chat">
       <details class="card subtle" id="aiSettings">
-        <summary>⚙️ Conexão com a IA local <span id="aiStatus" class="pill">não configurado</span></summary>
+        <summary><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> Conexão com a IA local <span id="aiStatus" class="pill">não configurado</span></summary>
         <label>URL base (compatível com OpenAI)
           <input id="aiUrl" placeholder="http://10.8.0.1:11434/v1" autocomplete="off" />
         </label>
@@ -66,7 +66,7 @@
         <div class="row-actions">
           <button class="btn primary" id="btnAiSave">Salvar</button>
           <button class="btn" id="btnAiTest">Testar conexão</button>
-          <button class="btn ghost" id="btnChatClear">Limpar conversa</button>
+          <button class="btn ghost" id="btnChatClear"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg> Limpar conversa</button>
         </div>
         <p class="muted small">Ollama, LM Studio, llama.cpp e vLLM expõem <code>/v1/chat/completions</code>. No Ollama, libere o acesso do navegador com <code>OLLAMA_ORIGINS=*</code>.</p>
       </details>
@@ -87,32 +87,33 @@
           <textarea id="promptGoal" rows="3" placeholder="Ex.: treino ABC de hipertrofia, 4x por semana, 60 min, tenho dor no ombro esquerdo"></textarea>
         </label>
         <pre id="promptPreview" class="prompt-box"></pre>
-        <button class="btn primary block" id="btnCopyPrompt">📋 Copiar prompt</button>
+        <button class="btn primary block" id="btnCopyPrompt"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-copy"/></svg> Copiar prompt</button>
       </div>
       <div class="card">
-        <h3>2. Colar o JSON do treino</h3>
+        <h3>2. Colar o JSON</h3>
+        <p class="muted small">Treinos e/ou histórico no formato padrão. Junta com seus dados: treino com o mesmo nome é atualizado e treino já registrado no mesmo dia é ignorado.</p>
         <textarea id="importText" rows="8" placeholder='Cole aqui a resposta (pode vir com ```json … ```)'></textarea>
         <div class="row-actions">
-          <button class="btn" id="btnPaste">Colar da área de transferência</button>
-          <label class="btn">Abrir arquivo .json<input type="file" id="fileImport" accept=".json,application/json,text/plain" hidden /></label>
+          <button class="btn" id="btnPaste"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-paste"/></svg> Colar</button>
+          <label class="btn"><svg class="ic" aria-hidden="true"><use href="#i-file-json"/></svg> Abrir arquivo .json<input type="file" id="fileImport" accept=".json,application/json,text/plain" hidden /></label>
         </div>
         <div id="importPreview"></div>
-        <button class="btn primary block" id="btnImport" disabled>Importar treino(s)</button>
+        <button class="btn primary block" id="btnImport" disabled><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Importar</button>
       </div>
     </section>
   </main>
 
   <nav class="tabbar">
-    <button class="tab active" data-view="treinos"><span>🏋️</span>Treinos</button>
-    <button class="tab" data-view="historico"><span>📈</span>Histórico</button>
-    <button class="tab" data-view="chat"><span>💬</span>Chat</button>
-    <button class="tab" data-view="importar"><span>📥</span>Importar</button>
+    <button class="tab active" data-view="treinos"><svg class="ic" aria-hidden="true"><use href="#i-dumbbell"/></svg>Treinos</button>
+    <button class="tab" data-view="historico"><svg class="ic" aria-hidden="true"><use href="#i-chart-line"/></svg>Histórico</button>
+    <button class="tab" data-view="chat"><svg class="ic" aria-hidden="true"><use href="#i-message-circle"/></svg>Chat</button>
+    <button class="tab" data-view="importar"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Importar</button>
   </nav>
 
   <!-- PLAYER (slides) -->
   <div id="player" class="player hidden">
     <div class="player-top">
-      <button class="icon-btn" id="btnPlayerClose" aria-label="Fechar">✕</button>
+      <button class="icon-btn" id="btnPlayerClose" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       <div class="progress"><div id="progressBar"></div></div>
       <span id="playerClock" class="clock">00:00</span>
     </div>
@@ -125,19 +126,20 @@
     <div class="sheet-inner">
       <div class="sheet-head">
         <h2 id="editorTitle">Novo treino</h2>
-        <button class="icon-btn" id="btnEditorClose">✕</button>
+        <button class="icon-btn" id="btnEditorClose" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <label>Nome<input id="edName" placeholder="Treino A - Peito e Tríceps" /></label>
       <label>Descrição<input id="edDesc" placeholder="Opcional" /></label>
       <div id="edExercises"></div>
-      <button class="btn block" id="btnAddEx">+ Adicionar exercício</button>
-      <button class="btn primary block" id="btnEditorSave">Salvar treino</button>
+      <button class="btn block" id="btnAddEx"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Adicionar exercício</button>
+      <button class="btn primary block" id="btnEditorSave"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg> Salvar treino</button>
     </div>
   </div>
 
   <div id="toast" class="toast"></div>
 
   <script src="js/util.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/store.js"></script>
   <script src="js/format.js"></script>
   <script src="js/charts.js"></script>
