@@ -69,16 +69,25 @@
 ### Fluxo do treino
 
 ```
-Treinos ──▶ Iniciar
-              │
-              ▼
-   ┌──────────────────┐   ↑   ┌──────────────┐   ↑   ┌───────────┐   ↑        ↑   ┌──────────┐
-   │ Visão geral      │ ────▶ │ Exercício 1  │ ────▶ │ Descanso  │ ────▶ … ────▶ │ Resumo   │
-   │ duração, lista   │       │ reps + peso  │       │ ⏰ alarme  │               │ salvar   │
-   └──────────────────┘       └──────────────┘       └───────────┘               └──────────┘
+Treinos ──▶ Iniciar ──▶ Visão geral
+                            │
+                            ▼
+        ┌──────────────────────────────────────────┐
+        │  Exercício: preencha reps/peso e marque ✓ │◀───┐
+        └──────────────────────────────────────────┘    │ série pendente:
+                            │ arraste                    │ "Resetar e voltar
+                            ▼                            │  para a série N"
+                    ┌───────────────┐                    │
+                    │  Descanso ⏰  │────────────────────┘
+                    └───────────────┘
+                            │ todas as séries marcadas
+                            ▼
+                    Próximo exercício … ──▶ Resumo ──▶ Salvar
 ```
 
-Se você fechar o app no meio do treino, nada se perde: aparece **Continuar** na aba Treinos.
+- O descanso vem depois de **cada série**. Quando o timer acaba, **Resetar** volta para o mesmo exercício, para a próxima série.
+- O próximo exercício só é liberado quando **todas as séries estão marcadas** (✓). Para pular uma série que não vai fazer, use **− Série**.
+- Se você fechar o app no meio do treino, nada se perde: aparece **Continuar** na aba Treinos.
 
 ## Instalar
 
@@ -153,28 +162,41 @@ O código está em [`js/chat.js`](js/chat.js): o contexto é montado em `systemP
 
 ## Importar treino por JSON
 
-Na aba **Importar**:
-1. Descreva o que você quer.
-2. Toque em **📋 Copiar prompt**.
-3. Cole no ChatGPT.
-4. Cole a resposta de volta no app.
+O app tem **um formato padrão** para importar treinos e histórico. Use a aba **Importar** para colar o texto ou abrir um arquivo `.json`.
 
-Ele aceita a resposta com ou sem a marcação ` ```json `, ignora vírgulas sobrando e mostra uma prévia antes de importar.
+- **Junta, não substitui.** Um treino com o mesmo nome de um existente é atualizado. Um treino já registrado no mesmo dia é ignorado, então dá para importar o mesmo arquivo de novo sem duplicar nada.
+- **Tudo é opcional.** Pode vir só `treinos`, só `historico` ou os dois.
+- **Pode vir de uma IA.** Toque em **Copiar prompt**, cole no ChatGPT e cole a resposta de volta. O app aceita a resposta com ou sem ` ```json ` e mostra uma prévia antes de importar.
 
 ```json
 {
   "treinos": [
     {
-      "nome": "Treino A - Peito e Tríceps",
+      "nome": "Perna",
       "descricao": "Hipertrofia",
       "exercicios": [
         {
-          "nome": "Supino reto com barra",
+          "nome": "Agachamento livre",
           "series": 4,
-          "repeticoes": "8-10",
-          "descanso_segundos": 90,
-          "peso_sugerido_kg": 40,
-          "observacoes": "Desça controlando"
+          "repeticoes": "8-12",
+          "descanso_segundos": 120,
+          "peso_sugerido_kg": 80,
+          "observacoes": ""
+        }
+      ]
+    }
+  ],
+  "historico": [
+    {
+      "data": "2026-11-09",
+      "treino": "Perna",
+      "exercicios": [
+        {
+          "nome": "Agachamento livre",
+          "series": [
+            { "reps": 8, "peso_kg": 80 },
+            { "reps": 9, "peso_kg": 60 }
+          ]
         }
       ]
     }
@@ -182,18 +204,35 @@ Ele aceita a resposta com ou sem a marcação ` ```json `, ignora vírgulas sobr
 }
 ```
 
-| Campo | Tipo | Obrigatório |
+**`treinos[]`**
+
+| Campo | Tipo | Padrão |
 |---|---|---|
-| `nome` | texto | ✅ |
-| `series` | inteiro | padrão 3 |
-| `repeticoes` | texto (`"10"`, `"8-12"`) | padrão `"10"` |
-| `descanso_segundos` | inteiro | padrão 90 |
-| `peso_sugerido_kg` | número ou `null` | — |
-| `observacoes` | texto | — |
+| `nome` | texto | obrigatório |
+| `descricao` | texto | `""` |
+| `exercicios[].nome` | texto | obrigatório |
+| `exercicios[].series` | inteiro | 3 |
+| `exercicios[].repeticoes` | texto (`"10"`, `"8-12"`) | `"10"` |
+| `exercicios[].descanso_segundos` | inteiro | 90 |
+| `exercicios[].peso_sugerido_kg` | número ou `null` | `null` |
+| `exercicios[].observacoes` | texto | `""` |
 
-O app também aceita as chaves em inglês (`workouts`, `exercises`, `sets`, `reps`, `rest`, `weight`, `notes`).
+**`historico[]`**: treinos já feitos, que alimentam os gráficos e o "última vez".
 
-> A evolução de cada exercício é acompanhada pelo **nome** (sem diferenciar maiúsculas e acentos). Mantenha os nomes iguais entre os treinos.
+| Campo | Tipo | Observação |
+|---|---|---|
+| `data` | `"AAAA-MM-DD"` ou `"DD/MM/AAAA"` | obrigatório |
+| `hora` | `"19:00"` | opcional |
+| `treino` | texto | liga ao treino de mesmo nome |
+| `duracao_min` | número | opcional; sem ele, o app estima |
+| `exercicios[].nome` | texto | obrigatório |
+| `exercicios[].series[]` | `{ "reps": 8, "peso_kg": 80 }` | também aceita `"8x80"`, `"8"` (sem peso) ou `"x80"` (sem reps) |
+
+Também são aceitas as chaves em inglês: `workouts`, `history`, `exercises`, `sets`, `reps`, `rest`, `weight`, `notes`, `date`.
+
+> A evolução de cada exercício é acompanhada pelo **nome** (sem diferenciar maiúsculas e acentos). Mantenha os nomes iguais entre os treinos e o histórico.
+
+**Backup completo:** em Histórico → Exportar tudo / Restaurar há um formato próprio, que guarda tudo, inclusive as configurações. **Restaurar substitui todos os dados.** Para juntar dados, use a importação acima.
 
 ## Releases
 
@@ -216,8 +255,9 @@ O workflow [`release-apk.yml`](.github/workflows/release-apk.yml) compila e assi
 ├── css/style.css          tema escuro, mobile-first
 ├── js/
 │   ├── util.js            helpers ($, formatação, clipboard)
+│   ├── icons.js           ícones Lucide (sprite SVG embutido)
 │   ├── store.js           dados em localStorage + consultas de histórico
-│   ├── format.js          formato JSON, prompt externo, validação
+│   ├── format.js          formato padrão de importação, prompt externo, validação
 │   ├── charts.js          gráfico de linha em SVG
 │   ├── alarm.js           bipe (WebAudio), vibração, notificação, alarme nativo
 │   ├── pwa.js             instalação, atualização, armazenamento persistente
@@ -237,6 +277,10 @@ O workflow [`release-apk.yml`](.github/workflows/release-apk.yml) compila e assi
 ├── CHANGELOG.md
 └── docs/                  imagens e documentação do Android
 ```
+
+## Créditos
+
+- Ícones: [Lucide](https://lucide.dev) (licença ISC). Ficam embutidos em `js/icons.js`, então o app funciona offline.
 
 ## Roadmap
 
