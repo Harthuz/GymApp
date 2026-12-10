@@ -44,9 +44,10 @@ const Player = {
   open() {
     this.buildSlides();
     this.renderAll();
+    this.updateLocks();
     $('#player').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
-    const target = Math.min(this.A.slide || 0, this.slides.length - 1);
+    const target = Math.min(this.A.slide || 0, this.maxAllowed());
     requestAnimationFrame(() => this.goTo(target, false));
     this.observe();
     this.clockInt = setInterval(() => this.updateClock(), 1000);
@@ -74,11 +75,49 @@ const Player = {
   buildSlides() {
     const ex = this.A.exercises;
     this.slides = [{ type: 'overview' }];
-    ex.forEach((e, i) => {
-      this.slides.push({ type: 'ex', i });
-      if (i < ex.length - 1) this.slides.push({ type: 'rest', i });
-    });
+    // descanso depois de cada exercício: entre as séries ele volta para o mesmo exercício
+    ex.forEach((e, i) => this.slides.push({ type: 'ex', i }, { type: 'rest', i }));
     this.slides.push({ type: 'summary' });
+  },
+
+  // ---------- regras do fluxo ----------
+  exDone(i) { return this.A.logs[i].every(s => s.done); },
+  nextSet(i) { return this.A.logs[i].findIndex(s => !s.done); },
+  exIdx(i) { return this.slides.findIndex(s => s.type === 'ex' && s.i === i); },
+  restIdx(i) { return this.slides.findIndex(s => s.type === 'rest' && s.i === i); },
+
+  // último slide liberado: o descanso do primeiro exercício com série pendente
+  maxAllowed() {
+    const j = this.A.exercises.findIndex((e, i) => !this.exDone(i));
+    return j < 0 ? this.slides.length - 1 : this.restIdx(j);
+  },
+
+  // esconde os slides depois do liberado, assim não dá para arrastar além
+  updateLocks() {
+    const max = this.maxAllowed();
+    $$('#slides .slide').forEach(el => el.classList.toggle('locked', +el.dataset.idx > max));
+    if (this.timer && this.timer.slide > max) this.stopTimer();
+  },
+
+  // o que vem depois do descanso do exercício i
+  afterRestInfo(i) {
+    const e = this.A.exercises[i], log = this.A.logs[i];
+    if (!this.exDone(i)) {
+      const k = this.nextSet(i);
+      return { back: true, k, title: `Série ${k + 1} de ${log.length}`, sub: e.name, notify: `Série ${k + 1} de ${e.name}` };
+    }
+    const next = this.A.exercises[i + 1];
+    if (next) return { back: false, title: next.name, sub: `${next.sets}×${next.reps}`, notify: `Próximo: ${next.name}` };
+    return { back: false, last: true, title: 'Resumo do treino', sub: 'Todas as séries feitas', notify: 'Treino concluído!' };
+  },
+
+  // ao parar/pular o descanso: volta para a série se faltar alguma, senão segue
+  afterRest(restIdx) {
+    Alarm.stop();
+    this.stopTimer();
+    const i = this.slides[restIdx].i;
+    if (!this.exDone(i)) this.goTo(this.exIdx(i));
+    else this.goTo(restIdx + 1);
   },
 
   renderAll() {
@@ -98,7 +137,7 @@ const Player = {
   },
 
   hint(text = 'Arraste para cima') {
-    return `<button class="swipe-hint" data-nav="next">↑ ${text}</button>`;
+    return `<button class="swipe-hint" data-nav="next">${ic('chevrons-up')} ${text}</button>`;
   },
 
   renderOverview() {
@@ -125,7 +164,7 @@ const Player = {
           return `<li><span>${esc(e.name)}</span><span>${e.sets}×${esc(e.reps)}${l && l.max != null ? ` · ${fmtKg(l.max)}kg` : ''}</span></li>`;
         }).join('')}
       </ul>
-    </div>${this.hint('Arraste para cima para começar')}`;
+    </div>${this.hint('Arraste para começar')}`;
   },
 
   renderExercise(i) {
@@ -147,7 +186,7 @@ const Player = {
         <span class="lbl">Série ${k + 1}</span>
         <input class="in-reps" inputmode="numeric" placeholder="${esc(phReps)}" value="${s.reps ?? ''}" aria-label="Repetições" />
         <input class="in-w" inputmode="decimal" placeholder="${esc(phW === '' ? 'kg' : fmtKg(phW))}" value="${s.weight != null ? fmtKg(s.weight) : ''}" aria-label="Peso kg" />
-        <button class="chk" data-act="done" aria-label="Concluir série">✓</button>
+        <button class="chk" data-act="done" aria-label="Concluir série">${ic('check')}</button>
       </div>`;
     }).join('');
 
@@ -155,7 +194,7 @@ const Player = {
       <div class="eyebrow">Exercício ${i + 1} de ${A.exercises.length}</div>
       <h2>${esc(e.name)}</h2>
       <div class="target">${e.sets} séries × ${esc(e.reps)} reps · descanso ${e.rest}s${e.weight != null ? ` · sugerido ${fmtKg(e.weight)}kg` : ''}</div>
-      ${e.notes ? `<div class="note">💡 ${esc(e.notes)}</div>` : ''}
+      ${e.notes ? `<div class="note">${ic('lightbulb')} ${esc(e.notes)}</div>` : ''}
       <div class="last">${last
         ? `Última vez (${fmtDate(last.ts)}): <b>${last.sets.map(s => `${fmtKg(s.weight)}kg×${s.reps ?? '–'}`).join(' · ')}</b>`
         : 'Primeira vez registrando este exercício.'}</div>
@@ -166,17 +205,19 @@ const Player = {
       <div class="set-head"><span></span><span>Reps</span><span>Peso (kg)</span><span></span></div>
       <div class="sets-table">${rows}</div>
       <div class="row-actions">
-        <button class="btn sm" data-act="addset" data-ex="${i}">+ Série</button>
-        <button class="btn sm ghost" data-act="rmset" data-ex="${i}">− Série</button>
+        <button class="btn sm" data-act="addset" data-ex="${i}">${ic('plus')} Série</button>
+        <button class="btn sm ghost" data-act="rmset" data-ex="${i}">${ic('minus')} Série</button>
       </div>
-    </div>${this.hint(i < A.exercises.length - 1 ? 'Arraste para o descanso' : 'Arraste para ver o resumo')}`;
+    </div>${this.hint('Marque a série e arraste para o descanso')}`;
   },
 
   renderRest(i, idx) {
-    const e = this.A.exercises[i], next = this.A.exercises[i + 1];
+    const e = this.A.exercises[i], info = this.afterRestInfo(i);
     const t = this.timer && this.timer.slide === idx ? this.timer : null;
     const total = t ? t.total : e.rest;
     const rem = t ? this.remaining() : e.rest;
+    const go = info.back ? `Resetar e voltar para a série ${info.k + 1}` : info.last ? 'Parar e ver o resumo' : 'Parar e ir para o próximo exercício';
+    const skip = info.back ? `Pular e voltar para a série ${info.k + 1}` : info.last ? 'Pular e ver o resumo' : 'Pular para o próximo exercício';
     return `<div class="rest-wrap">
       <div class="eyebrow">Descanso</div>
       <div class="ring ${t && t.fired ? 'firing' : ''}" data-ring="${idx}">
@@ -185,12 +226,13 @@ const Player = {
       </div>
       <div class="rest-ctrls">
         <button class="btn" data-act="t-minus">−15s</button>
-        <button class="btn primary" data-act="t-toggle">${t && t.paused ? '▶' : '❚❚'}</button>
+        <button class="btn primary" data-act="t-toggle">${ic(t && t.paused ? 'play' : 'pause')}</button>
         <button class="btn" data-act="t-plus">+15s</button>
       </div>
-      <button class="btn ${t && t.fired ? 'primary' : 'ghost'}" data-act="t-skip">${t && t.fired ? '🔕 Parar alarme e seguir' : 'Pular descanso'}</button>
-      <div class="next-up">Próximo<b>${esc(next.name)}</b>${next.sets}×${esc(next.reps)}</div>
-    </div>${this.hint('Arraste para o próximo exercício')}`;
+      <button class="btn ${t && t.fired ? 'primary' : 'ghost'}" data-act="t-skip">${t && t.fired ? ic(info.back ? 'refresh-cw' : 'bell-off') + ' ' + go : ic('skip-forward') + ' ' + skip}</button>
+      <div class="next-up">${info.back ? 'Próxima série' : info.last ? 'Fim' : 'Próximo exercício'}<b>${esc(info.title)}</b>${esc(info.sub)}</div>
+      ${info.back ? `<p class="rest-lock">Marque todas as séries para liberar o próximo exercício</p>` : ''}
+    </div>${info.back ? '' : this.hint(info.last ? 'Arraste para ver o resumo' : 'Arraste para o próximo exercício')}`;
   },
 
   ringSvg(rem, total) {
@@ -248,8 +290,8 @@ const Player = {
       </div>
       ${volDelta != null ? `<p class="small" style="margin-top:-6px">Volume vs. último (${fmtDate(prev.startedAt)}): <span class="delta ${volDelta >= 0 ? 'up' : 'down'}">${volDelta >= 0 ? '▲ +' : '▼ '}${volDelta.toFixed(0)}%</span></p>` : ''}
       ${cards}
-      <button class="btn primary block" data-act="finish">✔ Finalizar e salvar treino</button>
-      <button class="btn ghost block danger" data-act="discard">Descartar este treino</button>
+      <button class="btn primary block" data-act="finish">${ic('circle-check')} Finalizar e salvar treino</button>
+      <button class="btn ghost block danger" data-act="discard">${ic('trash-2')} Descartar este treino</button>
     </div>`;
   },
 
@@ -263,6 +305,13 @@ const Player = {
   },
 
   goTo(idx, smooth = true) {
+    const max = this.maxAllowed();
+    if (idx > max) {
+      const j = this.slides[max].i;
+      toast(`Marque todas as séries de ${this.A.exercises[j].name} para seguir`);
+      idx = this.current === max ? this.exIdx(j) : max;
+      if (this.current === idx) return;
+    }
     idx = Math.max(0, Math.min(idx, this.slides.length - 1));
     const el = $(`#slides .slide[data-idx="${idx}"]`);
     if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
@@ -277,11 +326,13 @@ const Player = {
     $('#progressBar').style.width = `${(idx / (this.slides.length - 1)) * 100}%`;
     const sl = this.slides[idx];
 
-    // saiu do descanso para frente: encerra timer
-    if (this.timer && idx > this.timer.slide) { Alarm.stop(); this.stopTimer(); }
+    // saiu do descanso para frente, ou o alarme já tocou: encerra o timer
+    if (this.timer && (idx > this.timer.slide || (this.timer.fired && sl.type !== 'rest'))) { Alarm.stop(); this.stopTimer(); }
 
     if (sl.type === 'rest') {
-      if (!this.timer || this.timer.slide !== idx) this.startTimer(idx, this.A.exercises[sl.i].rest);
+      const done = this.A.logs[sl.i].filter(s => s.done).length;
+      // novo descanso a cada série marcada; se voltou sem marcar nada, o timer continua
+      if (!this.timer || this.timer.slide !== idx || this.timer.doneAt !== done) this.startTimer(idx, this.A.exercises[sl.i].rest);
     }
     if (sl.type === 'summary') this.rerender(idx);
     if (sl.type === 'ex') this.rerender(idx); // atualiza gráfico/placeholder
@@ -296,7 +347,8 @@ const Player = {
   // ---------- timer ----------
   startTimer(slideIdx, seconds) {
     this.stopTimer();
-    this.timer = { slide: slideIdx, total: seconds, endAt: Date.now() + seconds * 1000, remaining: seconds, paused: false, fired: false };
+    const done = this.A.logs[this.slides[slideIdx].i].filter(s => s.done).length;
+    this.timer = { slide: slideIdx, total: seconds, endAt: Date.now() + seconds * 1000, remaining: seconds, paused: false, fired: false, doneAt: done };
     this.lastTickSec = null;
     this.timerInt = setInterval(() => this.onTimerTick(), 250);
     this.scheduleNative();
@@ -318,8 +370,7 @@ const Player = {
   scheduleNative() {
     const t = this.timer;
     if (!t || t.paused || t.fired) return Alarm.cancelScheduled();
-    const next = this.A.exercises[this.slides[t.slide].i + 1];
-    Alarm.schedule(this.remaining(), 'Descanso acabou! ⏰', next ? `Próximo: ${next.name}` : 'Bora!');
+    Alarm.schedule(this.remaining(), 'Descanso acabou!', this.afterRestInfo(this.slides[t.slide].i).notify);
   },
 
   remaining() {
@@ -336,8 +387,7 @@ const Player = {
     if (!t.paused && !t.fired && sec <= 3 && sec > 0 && sec !== this.lastTickSec) { this.lastTickSec = sec; Alarm.tick(); }
     if (!t.fired && rem <= 0) {
       t.fired = true;
-      const next = this.A.exercises[this.slides[t.slide].i + 1];
-      Alarm.start('Descanso acabou! ⏰', next ? `Próximo: ${next.name}` : 'Bora!');
+      Alarm.start('Descanso acabou!', this.afterRestInfo(this.slides[t.slide].i).notify);
       this.rerender(t.slide);
     }
     const ring = $(`[data-ring="${t.slide}"]`);
@@ -353,7 +403,7 @@ const Player = {
     const t = this.timer;
     if (t && this.current !== t.slide) {
       pill.classList.remove('hidden');
-      pill.textContent = t.fired ? '⏰ 00:00' : `⏱ ${fmtClock(this.remaining())}`;
+      pill.innerHTML = t.fired ? `${ic('alarm-clock')} 00:00` : `${ic('timer')} ${fmtClock(this.remaining())}`;
     } else pill.classList.add('hidden');
   },
 
@@ -366,7 +416,7 @@ const Player = {
       if (sl.type === 'rest') this.startTimer(restIdx, this.A.exercises[sl.i].rest);
       return;
     }
-    if (act === 't-skip') { Alarm.stop(); this.stopTimer(); this.goTo(restIdx + 1); return; }
+    if (act === 't-skip') return this.afterRest(restIdx);
     if (t.fired) { Alarm.stop(); }
     if (act === 't-toggle') {
       if (t.paused) { t.endAt = Date.now() + t.remaining * 1000; t.paused = false; }
@@ -413,8 +463,14 @@ const Player = {
     } else s.done = false;
     row.classList.toggle('done', s.done);
     Store.save();
-    const all = this.A.logs[i].every(x => x.done);
-    if (all && s.done) toast('Exercício concluído! Arraste para cima ↑');
+    this.afterSetsChange(i);
+    if (s.done) toast(this.exDone(i) ? 'Exercício concluído! Arraste para o descanso' : `Série ${k + 1} feita. Arraste para o descanso`);
+  },
+
+  afterSetsChange(i) {
+    this.updateLocks();
+    const r = this.restIdx(i);
+    if (r >= 0) this.rerender(r);
   },
 
   finish() {
@@ -432,7 +488,7 @@ const Player = {
     Store.state.active = null;
     Store.save();
     this.close();
-    toast('Treino salvo! 🔥');
+    toast('Treino salvo!');
   },
 
   discard() {
@@ -450,6 +506,7 @@ const Player = {
     root.addEventListener('click', e => {
       const nav = e.target.closest('[data-nav="next"]');
       if (nav) return this.goTo(this.current + 1);
+      if (e.target.closest('.rest-lock')) return;
       const btn = e.target.closest('[data-act]');
       if (!btn) {
         // tocar em qualquer lugar do descanso silencia o alarme
@@ -464,8 +521,8 @@ const Player = {
         if (act === 'addset') log.push({ reps: null, weight: null, done: false });
         else if (log.length > 1) log.pop();
         Store.save();
-        const idx = this.slides.findIndex(s => s.type === 'ex' && s.i === i);
-        this.rerender(idx);
+        this.rerender(this.exIdx(i));
+        this.afterSetsChange(i);
         return;
       }
       if (act === 'finish') return this.finish();
