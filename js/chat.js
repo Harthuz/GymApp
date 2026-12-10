@@ -52,7 +52,7 @@ ${JSON.stringify(FORMAT_EXAMPLE)}
     const log = $('#chatLog');
     const msgs = Store.state.chat;
     if (!msgs.length) {
-      log.innerHTML = `<div class="empty">💬 Converse com a IA do seu computador.<br><span class="small">Peça um treino na hora, ajustes ou análise da sua evolução.</span></div>`;
+      log.innerHTML = `<div class="empty">${ic('message-circle', 'ic-xl')}<br>Converse com a IA do seu computador.<br><span class="small">Peça um treino na hora, ajustes ou análise da sua evolução.</span></div>`;
     } else {
       log.innerHTML = msgs.map((m, i) => this.renderMsg(m, i)).join('');
     }
@@ -70,8 +70,8 @@ ${JSON.stringify(FORMAT_EXAMPLE)}
       const { workouts } = data ? normalizeWorkouts(data) : { workouts: [] };
       if (workouts.length) {
         actions = `<div class="row-actions">
-          <button class="btn primary sm" data-save="${i}">💾 Salvar ${workouts.length > 1 ? workouts.length + ' treinos' : 'treino'}</button>
-          ${workouts.length === 1 ? `<button class="btn sm" data-savestart="${i}">▶ Salvar e iniciar</button>` : ''}
+          <button class="btn primary sm" data-save="${i}">${ic('save')} Salvar ${workouts.length > 1 ? workouts.length + ' treinos' : 'treino'}</button>
+          ${workouts.length === 1 ? `<button class="btn sm" data-savestart="${i}">${ic('play')} Salvar e iniciar</button>` : ''}
         </div>`;
       }
     }
@@ -167,11 +167,11 @@ ${JSON.stringify(FORMAT_EXAMPLE)}
 
   saveFrom(i, start) {
     const data = extractJSON(Store.state.chat[i].content);
-    const { workouts } = normalizeWorkouts(data);
-    workouts.forEach(w => Store.upsertWorkout(w));
+    const parsed = normalizeImport(data);
+    Importer.run(parsed);
     Workouts.render();
-    toast(`${workouts.length} treino(s) salvo(s)`);
-    if (start && workouts[0]) { App.go('treinos'); Player.start(workouts[0].id); }
+    const first = parsed.workouts[0] && Store.state.workouts.find(w => normName(w.name) === normName(parsed.workouts[0].name));
+    if (start && first) { App.go('treinos'); Player.start(first.id); }
   },
 
   bind() {

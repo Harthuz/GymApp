@@ -52,6 +52,30 @@ const Store = {
     this.save();
   },
 
+  // Junta treinos e histórico importados sem apagar nada.
+  // Treino com o mesmo nome é atualizado; sessão do mesmo treino no mesmo dia é ignorada.
+  importData({ workouts = [], sessions = [] }) {
+    const st = this.state, r = { added: 0, updated: 0, sessionsAdded: 0, sessionsSkipped: 0 };
+    [...workouts].reverse().forEach(w => {
+      const old = st.workouts.find(x => normName(x.name) === normName(w.name));
+      if (old) { Object.assign(old, { description: w.description, exercises: w.exercises }); r.updated++; }
+      else { st.workouts.unshift(w); r.added++; }
+    });
+    const day = t => new Date(t).toDateString();
+    const seen = new Set(st.sessions.map(s => normName(s.workoutName) + '|' + day(s.startedAt)));
+    for (const s of sessions) {
+      const key = normName(s.workoutName) + '|' + day(s.startedAt);
+      if (seen.has(key)) { r.sessionsSkipped++; continue; }
+      seen.add(key);
+      const w = st.workouts.find(x => normName(x.name) === normName(s.workoutName));
+      st.sessions.push({ ...s, workoutId: s.workoutId || (w ? w.id : 'hist-' + normName(s.workoutName)) });
+      r.sessionsAdded++;
+    }
+    st.sessions.sort((a, b) => a.startedAt - b.startedAt);
+    this.save();
+    return r;
+  },
+
   // Histórico de um exercício (sessões finalizadas, ordem cronológica)
   exerciseHistory(name, beforeTs = Infinity) {
     const key = normName(name);

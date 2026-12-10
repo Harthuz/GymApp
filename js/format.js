@@ -18,7 +18,8 @@ const FORMAT_RULES = `Regras do formato:
 - Raiz: objeto com a chave "treinos" (lista). Cada treino tem "nome", "descricao" e "exercicios".
 - Cada exercício: "nome" (texto, nome usual em português), "series" (inteiro), "repeticoes" (texto, ex.: "10" ou "8-12"), "descanso_segundos" (inteiro), "peso_sugerido_kg" (número ou null), "observacoes" (texto curto, pode ser "").
 - Use sempre o mesmo nome para o mesmo exercício (o app usa o nome para acompanhar a evolução).
-- Não use comentários nem vírgula sobrando no JSON.`;
+- Não use comentários nem vírgula sobrando no JSON.
+- Opcional: "historico" (lista) com treinos já feitos: {"data": "AAAA-MM-DD", "treino": "nome", "exercicios": [{"nome": "...", "series": [{"reps": 8, "peso_kg": 80}]}]}.`;
 
 function buildExternalPrompt(goal) {
   const g = (goal || '').trim() || '[DESCREVA AQUI O TREINO QUE VOCÊ QUER: objetivo, divisão, tempo disponível, equipamentos, limitações]';
@@ -100,6 +101,69 @@ function normalizeWorkouts(data) {
   });
   if (!workouts.length && !errors.length) errors.push('Nenhum treino válido encontrado.');
   return { workouts, errors };
+}
+
+// ---------- Histórico (sessões já feitas) no formato padrão ----------
+// "historico": [{ "data": "2026-11-09", "hora": "19:00", "treino": "Perna", "duracao_min": 50,
+//   "exercicios": [{ "nome": "Agachamento livre", "series": [{ "reps": 8, "peso_kg": 80 }, "8x80", "10"] }] }]
+function parseSetEntry(x) {
+  if (x == null) return null;
+  if (typeof x === 'number') return { reps: x, weight: null };
+  if (typeof x === 'string') {
+    // "8x80", "8 x 80kg", "8", "x52.5", "@52,5"
+    const m = x.trim().match(/^(\d+)?\s*(?:[x×@]\s*([\d.,]+))?/i);
+    if (!m || (m[1] == null && m[2] == null)) return null;
+    return { reps: m[1] != null ? parseInt(m[1], 10) : null, weight: m[2] != null ? num(m[2]) : null };
+  }
+  const reps = pick(x, 'reps', 'repeticoes', 'repetições');
+  const weight = pick(x, 'peso_kg', 'peso', 'weight', 'weight_kg', 'kg');
+  if (reps == null && weight == null) return null;
+  return { reps: reps != null ? parseInt(reps, 10) : null, weight: weight != null ? num(weight) : null };
+}
+
+function parseDate(d, hora) {
+  if (typeof d === 'number') return d;
+  const s = String(d || '').trim();
+  let y, mo, da, h = 19, mi = 0, m;
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/))) { [, y, mo, da] = m; if (m[4]) { h = +m[4]; mi = +m[5]; } }
+  else if ((m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/))) { [, da, mo, y] = m; }
+  else return null;
+  if (hora && (m = String(hora).match(/(\d{1,2}):(\d{2})/))) { h = +m[1]; mi = +m[2]; }
+  const t = new Date(+y, +mo - 1, +da, h, mi).getTime();
+  return Number.isFinite(t) ? t : null;
+}
+
+function normalizeHistory(list) {
+  const sessions = [], errors = [];
+  (Array.isArray(list) ? list : []).forEach((h, hi) => {
+    const startedAt = parseDate(pick(h, 'data', 'date', 'dia'), pick(h, 'hora', 'time'));
+    const name = String(pick(h, 'treino', 'nome', 'workout', 'name') || 'Treino');
+    if (!startedAt) { errors.push(`Histórico ${hi + 1} ("${name}"): data inválida (use "AAAA-MM-DD").`); return; }
+    let est = 0;
+    const exercises = (pick(h, 'exercicios', 'exercises') || []).map(e => {
+      const sets = (pick(e, 'series', 'séries', 'sets') || []).map(parseSetEntry).filter(Boolean);
+      est += sets.length * 45 + Math.max(0, sets.length - 1) * 75 + 90;
+      return { name: String(pick(e, 'nome', 'name') || '').trim(), sets };
+    }).filter(e => e.name && e.sets.length);
+    if (!exercises.length) { errors.push(`Histórico ${hi + 1} ("${name}"): sem séries registradas.`); return; }
+    const dur = num(pick(h, 'duracao_min', 'duração_min', 'duration_min'));
+    sessions.push({ id: uid(), workoutId: null, workoutName: name, startedAt, finishedAt: startedAt + (dur ? dur * 60 : est) * 1000, exercises });
+  });
+  return { sessions, errors };
+}
+
+// Entrada única do formato padrão: { "treinos": [...], "historico": [...] } (os dois opcionais)
+function normalizeImport(data) {
+  const hasHist = data && !Array.isArray(data) && (data.historico || data.histórico || data.history || data.sessoes);
+  const hasTreinos = data && (Array.isArray(data) || data.treinos || data.workouts || data.treino || data.workout || data.exercicios || data.exercises);
+  let workouts = [], sessions = [], errors = [];
+  if (hasTreinos) ({ workouts, errors } = normalizeWorkouts(data));
+  if (hasHist) {
+    const r = normalizeHistory(data.historico || data.histórico || data.history || data.sessoes);
+    sessions = r.sessions; errors = errors.concat(r.errors);
+  }
+  if (!hasTreinos && !hasHist) errors.push('Não encontrei "treinos" nem "historico" no JSON.');
+  return { workouts, sessions, errors };
 }
 
 function workoutToJSON(w) {
