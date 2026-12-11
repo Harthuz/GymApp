@@ -1,6 +1,7 @@
 // Player do treino: slides verticais estilo TikTok
 const Player = {
   slides: [],     // [{type:'overview'|'ex'|'rest'|'summary', i}]
+  restDone: {},   // séries feitas quando o último descanso de cada exercício começou
   current: 0,
   observer: null,
   clockInt: null,
@@ -42,6 +43,7 @@ const Player = {
   },
 
   open() {
+    this.restDone = {};
     this.buildSlides();
     this.renderAll();
     this.updateLocks();
@@ -86,17 +88,14 @@ const Player = {
   exIdx(i) { return this.slides.findIndex(s => s.type === 'ex' && s.i === i); },
   restIdx(i) { return this.slides.findIndex(s => s.type === 'rest' && s.i === i); },
 
-  // último slide liberado: o descanso do primeiro exercício com série pendente
-  maxAllowed() {
-    const j = this.A.exercises.findIndex((e, i) => !this.exDone(i));
-    return j < 0 ? this.slides.length - 1 : this.restIdx(j);
-  },
+  // a navegação é livre: dá para rolar e ver qualquer exercício
+  maxAllowed() { return this.slides.length - 1; },
+  updateLocks() {},
 
-  // esconde os slides depois do liberado, assim não dá para arrastar além
-  updateLocks() {
-    const max = this.maxAllowed();
-    $$('#slides .slide').forEach(el => el.classList.toggle('locked', +el.dataset.idx > max));
-    if (this.timer && this.timer.slide > max) this.stopTimer();
+  // primeiro exercício com série pendente (ou o último, se tudo feito)
+  firstOpenEx() {
+    const j = this.A.exercises.findIndex((e, i) => !this.exDone(i));
+    return j < 0 ? this.A.exercises.length - 1 : j;
   },
 
   // o que vem depois do descanso do exercício i
@@ -226,13 +225,12 @@ const Player = {
       </div>
       <div class="rest-ctrls">
         <button class="btn" data-act="t-minus">−15s</button>
-        <button class="btn primary" data-act="t-toggle">${ic(t && t.paused ? 'play' : 'pause')}</button>
+        <button class="btn primary" data-act="t-toggle">${ic(t && !t.paused ? 'pause' : 'play')}</button>
         <button class="btn" data-act="t-plus">+15s</button>
       </div>
       <button class="btn ${t && t.fired ? 'primary' : 'ghost'}" data-act="t-skip">${t && t.fired ? ic(info.back ? 'refresh-cw' : 'bell-off') + ' ' + go : ic('skip-forward') + ' ' + skip}</button>
       <div class="next-up">${info.back ? 'Próxima série' : info.last ? 'Fim' : 'Próximo exercício'}<b>${esc(info.title)}</b>${esc(info.sub)}</div>
-      ${info.back ? `<p class="rest-lock">Marque todas as séries para liberar o próximo exercício</p>` : ''}
-    </div>${info.back ? '' : this.hint(info.last ? 'Arraste para ver o resumo' : 'Arraste para o próximo exercício')}`;
+    </div>${this.hint(info.last ? 'Arraste para ver o resumo' : 'Arraste para o próximo exercício')}`;
   },
 
   ringSvg(rem, total) {
@@ -280,6 +278,10 @@ const Player = {
         <div class="hist-rows">${rows || '<div>Sem séries registradas</div>'}</div></div>`;
     }).join('');
 
+    const total = A.logs.reduce((n, l) => n + l.length, 0);
+    const missingEx = A.exercises.filter((e, i) => !A.logs[i].every(s => s.done)).length;
+    const early = sets < total ? `<div class="early-note">${ic('lightbulb')}<div>Faltaram <b>${total - sets} ${total - sets === 1 ? 'série' : 'séries'}</b> em ${missingEx} ${missingEx === 1 ? 'exercício' : 'exercícios'}. Só as séries marcadas (${sets}) serão salvas.
+        <button class="btn sm" data-act="resume-workout">${ic('play')} Voltar ao treino</button></div></div>` : '';
     return `<div class="slide-body">
       <div class="eyebrow">Resumo</div>
       <h2>${esc(A.workoutName)}</h2>
@@ -289,6 +291,7 @@ const Player = {
         <div><b>${volume >= 1000 ? (volume / 1000).toFixed(1).replace('.', ',') + 't' : Math.round(volume)}</b><span>volume (kg)</span></div>
       </div>
       ${volDelta != null ? `<p class="small" style="margin-top:-6px">Volume vs. último (${fmtDate(prev.startedAt)}): <span class="delta ${volDelta >= 0 ? 'up' : 'down'}">${volDelta >= 0 ? '▲ +' : '▼ '}${volDelta.toFixed(0)}%</span></p>` : ''}
+      ${early}
       ${cards}
       <button class="btn primary block" data-act="finish">${ic('circle-check')} Finalizar e salvar treino</button>
       <button class="btn ghost block danger" data-act="discard">${ic('trash-2')} Descartar este treino</button>
@@ -305,13 +308,6 @@ const Player = {
   },
 
   goTo(idx, smooth = true) {
-    const max = this.maxAllowed();
-    if (idx > max) {
-      const j = this.slides[max].i;
-      toast(`Marque todas as séries de ${this.A.exercises[j].name} para seguir`);
-      idx = this.current === max ? this.exIdx(j) : max;
-      if (this.current === idx) return;
-    }
     idx = Math.max(0, Math.min(idx, this.slides.length - 1));
     const el = $(`#slides .slide[data-idx="${idx}"]`);
     if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
@@ -319,6 +315,7 @@ const Player = {
 
   onEnter(idx) {
     if (this.current === idx && this._entered) return;
+    const from = this._entered ? this.current : -1;
     this._entered = true;
     this.current = idx;
     this.A.slide = idx;
@@ -326,15 +323,25 @@ const Player = {
     $('#progressBar').style.width = `${(idx / (this.slides.length - 1)) * 100}%`;
     const sl = this.slides[idx];
 
-    // saiu do descanso para frente, ou o alarme já tocou: encerra o timer
-    if (this.timer && (idx > this.timer.slide || (this.timer.fired && sl.type !== 'rest'))) { Alarm.stop(); this.stopTimer(); }
+    // encerra o timer se o alarme já tocou e você saiu do descanso,
+    // ou se você seguiu para a frente com todas as séries daquele exercício feitas
+    if (this.timer && sl.type !== 'rest') {
+      const ti = this.slides[this.timer.slide].i;
+      if (this.timer.fired || (idx > this.timer.slide && this.exDone(ti))) { Alarm.stop(); this.stopTimer(); }
+    }
 
     if (sl.type === 'rest') {
       const done = this.A.logs[sl.i].filter(s => s.done).length;
-      // novo descanso a cada série marcada; se voltou sem marcar nada, o timer continua
-      if (!this.timer || this.timer.slide !== idx || this.timer.doneAt !== done) this.startTimer(idx, this.A.exercises[sl.i].rest);
+      const fromOwnEx = from === this.exIdx(sl.i);
+      const last = this.restDone[sl.i] || 0;
+      // novo descanso só ao chegar do próprio exercício com uma série nova marcada;
+      // só passando por aqui (navegando), o timer não dispara
+      if (fromOwnEx && done > last && !(this.timer && this.timer.slide === idx && this.timer.doneAt === done)) {
+        this.startTimer(idx, this.A.exercises[sl.i].rest);
+      }
     }
     if (sl.type === 'summary') this.rerender(idx);
+    $('#btnFinishNow').classList.toggle('hidden', sl.type === 'summary');
     if (sl.type === 'ex') this.rerender(idx); // atualiza gráfico/placeholder
     this.updatePill();
   },
@@ -349,6 +356,7 @@ const Player = {
     this.stopTimer();
     const done = this.A.logs[this.slides[slideIdx].i].filter(s => s.done).length;
     this.timer = { slide: slideIdx, total: seconds, endAt: Date.now() + seconds * 1000, remaining: seconds, paused: false, fired: false, doneAt: done };
+    this.restDone[this.slides[slideIdx].i] = done;
     this.lastTickSec = null;
     this.timerInt = setInterval(() => this.onTimerTick(), 250);
     this.scheduleNative();
@@ -473,6 +481,24 @@ const Player = {
     if (r >= 0) this.rerender(r);
   },
 
+  // finalizar antes de terminar tudo: libera o resumo (salva só as séries marcadas)
+  finishNow() {
+    this.A.finishing = true;
+    Store.save();
+    Alarm.stop();
+    this.stopTimer();
+    this.updateLocks();
+    const last = this.slides.length - 1;
+    this.rerender(last);
+    this.goTo(last);
+  },
+
+  resumeWorkout() {
+    this.A.finishing = false;
+    Store.save();
+    this.goTo(this.exIdx(this.firstOpenEx()));
+  },
+
   finish() {
     const A = this.A;
     const exercises = A.exercises.map((e, i) => ({
@@ -501,12 +527,12 @@ const Player = {
   bind() {
     const root = $('#slides');
     $('#btnPlayerClose').onclick = () => this.close();
+    $('#btnFinishNow').onclick = () => this.finishNow();
     $('#restPill').onclick = () => this.timer && this.goTo(this.timer.slide);
 
     root.addEventListener('click', e => {
       const nav = e.target.closest('[data-nav="next"]');
       if (nav) return this.goTo(this.current + 1);
-      if (e.target.closest('.rest-lock')) return;
       const btn = e.target.closest('[data-act]');
       if (!btn) {
         // tocar em qualquer lugar do descanso silencia o alarme
@@ -526,6 +552,7 @@ const Player = {
         return;
       }
       if (act === 'finish') return this.finish();
+      if (act === 'resume-workout') return this.resumeWorkout();
       if (act === 'discard') return this.discard();
     });
 

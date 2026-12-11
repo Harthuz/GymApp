@@ -1,13 +1,13 @@
 // Service worker do PWA
 // Ao mudar qualquer arquivo do app, aumente VERSION para o celular baixar a nova versão.
-const VERSION = 'v4';
+const VERSION = 'v8';
 const CACHE = 'gymapp-' + VERSION;
 const ASSETS = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icon.svg',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/badge-96.png',
   'js/util.js', 'js/icons.js', 'js/store.js', 'js/format.js', 'js/charts.js', 'js/alarm.js', 'js/pwa.js',
-  'js/workouts.js', 'js/player.js', 'js/history.js', 'js/chat.js', 'js/import.js', 'js/app.js',
+  'js/home.js', 'js/workouts.js', 'js/player.js', 'js/history.js', 'js/chat.js', 'js/import.js', 'js/app.js',
 ];
 
 self.addEventListener('install', e => {
