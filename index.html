@@ -26,10 +26,12 @@
     <!-- TREINOS -->
     <section class="view active" id="view-treinos">
       <div id="activeBanner"></div>
+      <div id="home"></div>
       <div class="row-actions">
         <button class="btn primary" id="btnNewWorkout"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Novo treino</button>
         <button class="btn" id="btnAiWorkout"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> Criar com IA</button>
       </div>
+      <button class="btn block list-toggle" id="btnToggleList" aria-expanded="false"></button>
       <div id="workoutList" class="list"></div>
     </section>
 
@@ -116,6 +118,7 @@
       <button class="icon-btn" id="btnPlayerClose" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       <div class="progress"><div id="progressBar"></div></div>
       <span id="playerClock" class="clock">00:00</span>
+      <button class="btn sm finish-now" id="btnFinishNow"><svg class="ic" aria-hidden="true"><use href="#i-circle-check"/></svg> Finalizar</button>
     </div>
     <div id="slides" class="slides"></div>
     <button id="restPill" class="rest-pill hidden"></button>
@@ -145,6 +148,7 @@
   <script src="js/charts.js"></script>
   <script src="js/alarm.js"></script>
   <script src="js/pwa.js"></script>
+  <script src="js/home.js"></script>
   <script src="js/workouts.js"></script>
   <script src="js/player.js"></script>
   <script src="js/history.js"></script>

@@ -65,10 +65,17 @@ const Store = {
     const seen = new Set(st.sessions.map(s => normName(s.workoutName) + '|' + day(s.startedAt)));
     for (const s of sessions) {
       const key = normName(s.workoutName) + '|' + day(s.startedAt);
-      if (seen.has(key)) { r.sessionsSkipped++; continue; }
+      // liga ao treino-modelo pelo campo "modelo" ou pelo nome
+      const w = st.workouts.find(x => normName(x.name) === normName(s.template || s.workoutName));
+      if (seen.has(key)) {
+        // já importada: só corrige o vínculo com o modelo, se antes não tinha
+        const old = st.sessions.find(x => normName(x.workoutName) + '|' + day(x.startedAt) === key);
+        if (old && w && String(old.workoutId).startsWith('hist-')) old.workoutId = w.id;
+        r.sessionsSkipped++; continue;
+      }
       seen.add(key);
-      const w = st.workouts.find(x => normName(x.name) === normName(s.workoutName));
-      st.sessions.push({ ...s, workoutId: s.workoutId || (w ? w.id : 'hist-' + normName(s.workoutName)) });
+      const { template, ...rest } = s;
+      st.sessions.push({ ...rest, workoutId: s.workoutId || (w ? w.id : 'hist-' + normName(s.workoutName)) });
       r.sessionsAdded++;
     }
     st.sessions.sort((a, b) => a.startedAt - b.startedAt);

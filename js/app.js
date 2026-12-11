@@ -34,6 +34,7 @@ const App = {
   init() {
     Store.load();
     $$('.tab').forEach(t => t.onclick = () => this.go(t.dataset.view));
+    Home.bind();
     Workouts.bind();
     Player.bind();
     History.bind();

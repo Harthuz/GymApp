@@ -19,7 +19,7 @@ const FORMAT_RULES = `Regras do formato:
 - Cada exercício: "nome" (texto, nome usual em português), "series" (inteiro), "repeticoes" (texto, ex.: "10" ou "8-12"), "descanso_segundos" (inteiro), "peso_sugerido_kg" (número ou null), "observacoes" (texto curto, pode ser "").
 - Use sempre o mesmo nome para o mesmo exercício (o app usa o nome para acompanhar a evolução).
 - Não use comentários nem vírgula sobrando no JSON.
-- Opcional: "historico" (lista) com treinos já feitos: {"data": "AAAA-MM-DD", "treino": "nome", "exercicios": [{"nome": "...", "series": [{"reps": 8, "peso_kg": 80}]}]}.`;
+- Opcional: "historico" (lista) com treinos já feitos: {"data": "AAAA-MM-DD", "treino": "nome", "modelo": "nome do treino-modelo (opcional)", "exercicios": [{"nome": "...", "series": [{"reps": 8, "peso_kg": 80}]}]}.`;
 
 function buildExternalPrompt(goal) {
   const g = (goal || '').trim() || '[DESCREVA AQUI O TREINO QUE VOCÊ QUER: objetivo, divisão, tempo disponível, equipamentos, limitações]';
@@ -147,7 +147,8 @@ function normalizeHistory(list) {
     }).filter(e => e.name && e.sets.length);
     if (!exercises.length) { errors.push(`Histórico ${hi + 1} ("${name}"): sem séries registradas.`); return; }
     const dur = num(pick(h, 'duracao_min', 'duração_min', 'duration_min'));
-    sessions.push({ id: uid(), workoutId: null, workoutName: name, startedAt, finishedAt: startedAt + (dur ? dur * 60 : est) * 1000, exercises });
+    const modelo = pick(h, 'modelo', 'template');
+    sessions.push({ id: uid(), workoutId: null, workoutName: name, template: modelo ? String(modelo) : undefined, startedAt, finishedAt: startedAt + (dur ? dur * 60 : est) * 1000, exercises });
   });
   return { sessions, errors };
 }

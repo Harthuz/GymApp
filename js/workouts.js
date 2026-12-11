@@ -12,7 +12,13 @@ const Workouts = {
         <button class="btn primary sm" data-act="resume">${ic('play')} Continuar</button></div>`;
     } else banner.innerHTML = '';
 
-    const list = $('#workoutList');
+    Home.render();
+    const list = $('#workoutList'), tog = $('#btnToggleList');
+    const open = !!s.settings.listOpen || !s.workouts.length;
+    list.classList.toggle('hidden', !open);
+    tog.classList.toggle('hidden', !s.workouts.length);
+    tog.setAttribute('aria-expanded', open);
+    tog.innerHTML = `${ic('list')} ${open ? 'Ocultar treinos' : `Ver todos os treinos (${s.workouts.length})`} ${ic(open ? 'chevron-up' : 'chevron-down')}`;
     if (!s.workouts.length) {
       list.innerHTML = `<div class="empty">Nenhum treino ainda.<br>Crie um, peça para a IA ou importe um JSON.</div>`;
       return;
@@ -38,6 +44,11 @@ const Workouts = {
 
   bind() {
     $('#btnNewWorkout').onclick = () => this.openEditor(null);
+    $('#btnToggleList').onclick = () => {
+      Store.state.settings.listOpen = !Store.state.settings.listOpen;
+      Store.save();
+      this.render();
+    };
     $('#btnAiWorkout').onclick = () => {
       App.go('chat');
       $('#chatInput').value = 'Crie um treino para hoje de ';

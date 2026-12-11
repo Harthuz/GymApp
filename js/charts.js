@@ -31,3 +31,21 @@ function lineChart(points, opts = {}) {
     ${dots}${labels}${lastLbl}
   </svg>`;
 }
+
+// Gráfico de barras em SVG (ex.: volume por dia da semana)
+function barChart(values, labels, opts = {}) {
+  const W = 320, H = opts.height || 130, pt = 18, pb = 20, gap = 10;
+  const n = values.length, bw = (W - gap * (n + 1)) / n;
+  const max = Math.max(...values, 0);
+  const y = v => max > 0 ? (H - pb) - (v / max) * (H - pb - pt) : H - pb;
+  const fmt = opts.fmt || (v => Math.round(v));
+  const bars = values.map((v, i) => {
+    const x = gap + i * (bw + gap), top = v > 0 ? Math.min(y(v), H - pb - 4) : H - pb - 3;
+    const hi = i === opts.highlight;
+    const fill = v > 0 ? (hi ? '#c6f432' : 'rgba(198,244,50,.45)') : '#ffffff14';
+    return `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${(H - pb - top).toFixed(1)}" rx="5" fill="${fill}"/>` +
+      (v > 0 ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(top - 5).toFixed(1)}" fill="#f2f4f7" font-size="9" font-weight="600" text-anchor="middle">${esc(fmt(v))}</text>` : '') +
+      `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" fill="${hi ? '#c6f432' : '#8b93a1'}" font-size="10" font-weight="${hi ? 700 : 400}" text-anchor="middle">${esc(labels[i])}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:auto">${bars}</svg>`;
+}
