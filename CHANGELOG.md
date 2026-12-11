@@ -5,6 +5,30 @@ A seção da versão é usada automaticamente como nota do Release no GitHub.
 
 ## [Não lançado]
 
+## [1.0.5] - 2026-12-11
+
+### Alterado
+- **Rolagem livre entre os exercícios.** Nada fica bloqueado: dá para ver qualquer exercício a qualquer momento.
+- O botão do cronômetro continua decidindo o caminho: **Resetar e voltar para a série N** se falta série, ou **Parar e ir para o próximo exercício** se todas estão marcadas.
+- O descanso só começa sozinho ao chegar nele vindo do próprio exercício depois de marcar uma série nova. Só passando por ele, o timer não dispara; o ▶ inicia na mão.
+- Espiar outro exercício durante o descanso não interrompe o timer, que continua no contador do topo.
+- **Voltar ao treino**, no resumo, leva ao primeiro exercício com série pendente.
+
+## [1.0.4] - 2026-12-11
+
+### Adicionado
+- **Finalizar o treino a qualquer momento.** O botão **Finalizar**, no topo do treino, leva direto ao resumo mesmo com exercícios pendentes. O resumo mostra quantas séries faltaram, e **Finalizar e salvar** guarda só as séries marcadas. **Voltar ao treino** desfaz.
+
+## [1.0.3] - 2026-12-10
+
+### Adicionado
+- **Página inicial nova**:
+  - **Sequência** de dias treinados seguidos, com o recorde e os dias da semana marcados.
+  - **Próximo treino sugerido**: o treino feito há mais tempo (os nunca feitos vêm primeiro), com botão para iniciar.
+  - **Estatísticas da semana e do mês**: treinos, séries, volume e tempo, comparados com o mesmo período anterior, mais o gráfico de volume por dia e o calendário do mês.
+  - A lista de treinos fica recolhida no botão **Ver todos os treinos**.
+- Campo opcional `modelo` no histórico importado, que liga o treino feito ao treino-modelo. Reimportar um arquivo corrige os vínculos antigos.
+
 ## [1.0.2] - 2026-12-10
 
 ### Alterado

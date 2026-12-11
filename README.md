@@ -40,10 +40,12 @@
 
 ## Funcionalidades
 
-- **Treino em slides verticais.** Você arrasta para cima e passa por visão geral → exercício → descanso → próximo exercício → … → resumo. A navegação é inspirada no [wger](https://wger.de).
+- **Página inicial com o seu progresso.** Mostra a sequência de dias treinados, a sugestão do próximo treino (o que você fez há mais tempo) e as estatísticas da semana e do mês, com gráfico de volume e calendário.
+- **Treino em slides verticais.** Você arrasta e passa por visão geral → exercício → descanso → … → resumo. Você rola livremente entre os exercícios. O descanso vem depois de cada série: quando ele acaba, você volta para o mesmo exercício se faltar série, ou segue para o próximo se todas estiverem marcadas. A navegação é inspirada no [wger](https://wger.de).
 - **Registro rápido de séries.** Os campos já vêm preenchidos com os valores da última vez. Se você repetiu, basta tocar em ✓.
 - **Evolução por exercício.** Cada exercício mostra a carga máxima de cada treino em gráfico, o seu recorde e o que você fez na última vez.
-- **Timer de descanso.** Começa sozinho no slide de descanso e tem −15s, pausa, +15s e pular. No zero, toca bipes como um despertador, vibra e notifica. No APK, toca **mesmo com a tela bloqueada**.
+- **Timer de descanso entre séries.** Começa sozinho no slide de descanso e tem −15s, pausa, +15s e pular. No zero, toca bipes como um despertador, vibra e notifica. No APK, toca **mesmo com a tela bloqueada**.
+- **Finalizar quando quiser.** O botão **Finalizar**, no topo, encerra o treino a qualquer momento e salva só as séries feitas.
 - **Resumo do treino.** Mostra duração, séries, volume, comparação com o último treino e o histórico de cada exercício, com ▲/▼.
 - **Três jeitos de criar treinos:** pelo editor, pedindo ao chat com a IA local, ou importando o JSON que o ChatGPT (ou outra IA) gerar a partir do prompt pronto.
 - **PWA e APK:** instala no celular e no PC, funciona offline e tem atalhos no ícone.
@@ -53,13 +55,16 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/01-treinos.png" width="230" alt="Lista de treinos" /><br /><sub><b>Treinos</b><br />seus treinos e duração média</sub></td>
+    <td align="center"><img src="docs/screenshots/01-treinos.png" width="230" alt="Página inicial" /><br /><sub><b>Início</b><br />sequência, sugestão e semana</sub></td>
+    <td align="center"><img src="docs/screenshots/09-estatisticas.png" width="230" alt="Estatísticas do mês" /><br /><sub><b>Estatísticas</b><br />mês com calendário de treinos</sub></td>
     <td align="center"><img src="docs/screenshots/02-visao-geral.png" width="230" alt="Visão geral do treino" /><br /><sub><b>1º slide</b><br />o treino completo e a duração</sub></td>
-    <td align="center"><img src="docs/screenshots/03-exercicio.png" width="230" alt="Slide de exercício" /><br /><sub><b>Exercício</b><br />última vez, gráfico e séries</sub></td>
-    <td align="center"><img src="docs/screenshots/04-descanso.png" width="230" alt="Timer de descanso" /><br /><sub><b>Descanso</b><br />timer com alarme e notificação</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/05-resumo.png" width="230" alt="Resumo do treino" /><br /><sub><b>Último slide</b><br />hoje comparado aos treinos anteriores</sub></td>
+    <td align="center"><img src="docs/screenshots/03-exercicio.png" width="230" alt="Slide de exercício" /><br /><sub><b>Exercício</b><br />última vez, gráfico e séries</sub></td>
+    <td align="center"><img src="docs/screenshots/04-descanso.png" width="230" alt="Descanso entre séries" /><br /><sub><b>Descanso</b><br />entre séries, volta para a próxima</sub></td>
+    <td align="center"><img src="docs/screenshots/05-resumo.png" width="230" alt="Resumo do treino" /><br /><sub><b>Resumo</b><br />hoje comparado aos treinos anteriores</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/screenshots/06-historico.png" width="230" alt="Histórico por exercício" /><br /><sub><b>Histórico</b><br />evolução de cada exercício</sub></td>
     <td align="center"><img src="docs/screenshots/07-chat.png" width="230" alt="Chat com IA local" /><br /><sub><b>Chat</b><br />IA local cria o treino na hora</sub></td>
     <td align="center"><img src="docs/screenshots/08-importar.png" width="230" alt="Importar JSON" /><br /><sub><b>Importar</b><br />prompt pronto e colar o JSON</sub></td>
@@ -80,13 +85,15 @@ Treinos ──▶ Iniciar ──▶ Visão geral
                     ┌───────────────┐                    │
                     │  Descanso ⏰  │────────────────────┘
                     └───────────────┘
-                            │ todas as séries marcadas
+                            │ todas as séries marcadas (ou role à vontade)
                             ▼
                     Próximo exercício … ──▶ Resumo ──▶ Salvar
 ```
 
-- O descanso vem depois de **cada série**. Quando o timer acaba, **Resetar** volta para o mesmo exercício, para a próxima série.
-- O próximo exercício só é liberado quando **todas as séries estão marcadas** (✓). Para pular uma série que não vai fazer, use **− Série**.
+- O descanso vem depois de **cada série**. Ele começa sozinho quando você marca uma série (✓) e arrasta para baixo.
+- Quando o timer acaba, o botão decide o caminho: se falta série, **Resetar e voltar para a série N**; se todas estão marcadas, **Parar e ir para o próximo exercício**.
+- A rolagem é livre: dá para espiar os outros exercícios a qualquer momento. Passar por um descanso só olhando não dispara o timer (use ▶ para iniciar na mão).
+- Para encerrar antes do fim, toque em **Finalizar**, no topo: o resumo abre, e só as séries que você marcou são salvas.
 - Se você fechar o app no meio do treino, nada se perde: aparece **Continuar** na aba Treinos.
 
 ## Instalar
@@ -223,7 +230,8 @@ O app tem **um formato padrão** para importar treinos e histórico. Use a aba *
 |---|---|---|
 | `data` | `"AAAA-MM-DD"` ou `"DD/MM/AAAA"` | obrigatório |
 | `hora` | `"19:00"` | opcional |
-| `treino` | texto | liga ao treino de mesmo nome |
+| `treino` | texto | nome do treino feito |
+| `modelo` | texto | opcional; nome do treino-modelo a que ele pertence (padrão: o próprio `treino`). Serve para a sugestão do próximo treino |
 | `duracao_min` | número | opcional; sem ele, o app estima |
 | `exercicios[].nome` | texto | obrigatório |
 | `exercicios[].series[]` | `{ "reps": 8, "peso_kg": 80 }` | também aceita `"8x80"`, `"8"` (sem peso) ou `"x80"` (sem reps) |
@@ -261,6 +269,7 @@ O workflow [`release-apk.yml`](.github/workflows/release-apk.yml) compila e assi
 │   ├── charts.js          gráfico de linha em SVG
 │   ├── alarm.js           bipe (WebAudio), vibração, notificação, alarme nativo
 │   ├── pwa.js             instalação, atualização, armazenamento persistente
+│   ├── home.js            página inicial: sequência, sugestão e estatísticas
 │   ├── workouts.js        lista e editor de treinos
 │   ├── player.js          slides, registro de séries, timer, resumo
 │   ├── history.js         histórico + backup
