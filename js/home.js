@@ -60,7 +60,7 @@ const Home = {
     const dots = WEEKDAYS.map((w, i) => {
       const d = addDays(week, i);
       const cls = [days.has(dayKey(d)) ? 'on' : '', d === today ? 'today' : '', d > today ? 'future' : ''].join(' ');
-      return `<div class="wd ${cls}"><i>${days.has(dayKey(d)) ? ic('check') : ''}</i><span>${w}</span></div>`;
+      return `<button class="wd ${cls}" data-day="${d}" aria-label="Calendário · ${fmtDate(d)}"><i>${days.has(dayKey(d)) ? ic('check') : ''}</i><span>${w}</span></button>`;
     }).join('');
     const msg = trainedToday ? 'Treino de hoje feito' : cur ? 'Treine hoje para manter a sequência' : 'Treine hoje para começar uma sequência';
     return `<div class="card home-streak ${cur ? 'hot' : ''}">
@@ -137,7 +137,7 @@ const Home = {
         </div>
       </div>
       <div class="kpis kpis4">${kpis}</div>
-      <p class="cmp-note">Comparado com o mesmo período ${isWeek ? 'da semana passada' : 'do mês passado'}.</p>
+      <p class="cmp-note">Volume em kg, incluindo lb convertidas e excluindo placas. Comparado com o mesmo período ${isWeek ? 'da semana passada' : 'do mês passado'}.</p>
       ${isWeek ? this.weekChart(a) : this.monthCalendar(a, b)}
     </div>`;
   },
@@ -149,7 +149,7 @@ const Home = {
       return this.sessionStats(this.between(d, addDays(d, 1))).volume;
     });
     const todayIdx = Math.round((today - a) / DAY);
-    if (!vals.some(v => v > 0)) return `<div class="chart-wrap"><div class="chart-empty">Nenhum treino nesta semana ainda. Que tal o sugerido acima?</div></div>`;
+    if (!vals.some(v => v > 0)) return `<div class="chart-wrap"><div class="chart-empty">Sem volume em kg nesta semana.</div></div>`;
     return `<div class="chart-wrap"><div class="chart-title"><span>Volume por dia (kg)</span><span>${fmtVol(vals.reduce((x, y) => x + y, 0))} na semana</span></div>
       ${barChart(vals, WEEKDAYS, { highlight: todayIdx, fmt: v => fmtVol(v).replace('kg', '') })}</div>`;
   },
@@ -167,9 +167,9 @@ const Home = {
     const cells = Array.from({ length: offset }, () => '<div class="cal-d cal-pad"></div>').join('') + vols.map((v, i) => {
       const d = addDays(a, i);
       const lvl = v <= 0 ? 0 : Math.max(1, Math.ceil((v / max) * 4));
-      return `<div class="cal-d l${lvl} ${d === today ? 'today' : ''} ${d > today ? 'future' : ''}" title="${fmtDate(d)}${v > 0 ? ' · ' + fmtVol(v) : ''}">${i + 1}</div>`;
+      return `<button data-day="${d}" class="cal-d l${lvl} ${d === today ? 'today' : ''} ${d > today ? 'future' : ''}" title="${fmtDate(d)}${v > 0 ? ' · ' + fmtVol(v) : ''}">${i + 1}</button>`;
     }).join('');
-    return `<div class="chart-wrap"><div class="chart-title"><span>Dias treinados</span><span>${trained} de ${Math.min(nDays, daysBetween(a, today) + 1)} dias</span></div>
+    return `<div class="chart-wrap"><div class="chart-title"><span>Dias treinados</span><span>${trained} de ${nDays} dias</span></div>
       <div class="cal">${WEEKDAYS.map(w => `<div class="cal-h">${w}</div>`).join('')}${cells}</div>
       <div class="cal-legend"><span>menos</span><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>mais volume</span></div></div>`;
   },
@@ -183,6 +183,9 @@ const Home = {
 
   bind() {
     $('#home').onclick = e => {
+      const day = e.target.closest('[data-day]');
+      if (day) return Calendar.open(+day.dataset.day);
+      if (e.target.closest('.week-dots, .home-stats .chart-wrap svg')) return Calendar.open();
       const st = e.target.closest('[data-start]');
       if (st) return Player.start(st.dataset.start);
       const p = e.target.closest('[data-period]');

@@ -49,3 +49,54 @@ function barChart(values, labels, opts = {}) {
   }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:auto">${bars}</svg>`;
 }
+
+// Menu de progressão compartilhado pelos slides e pelo histórico.
+const Progress = {
+  records(name, unit, log) {
+    const a = Store.state.active;
+    const hist = Store.exerciseHistory(name, log ? a.startedAt : Infinity, unit);
+    if (log) {
+      const sets = log.filter(s => s.done);
+      hist.push({ ts: a.startedAt, today: true, sets, ...setStats(sets, unit) });
+    }
+    return hist;
+  },
+
+  graph(records, field, unit, height, max = 12) {
+    return lineChart(records.map(r => ({ label: r.today ? 'atual' : fmtDate(r.ts),
+      value: r[field], today: r.today })), { height, max, unit: field === 'avgReps' ? '' : ' ' + UNITS[unit],
+      empty: 'Sem registros nesta medida' });
+  },
+
+  preview(i) {
+    const a = Store.state.active, e = a.exercises[i], unit = unitOf(e);
+    const records = this.records(e.name, unit, a.logs[i]);
+    const avg = records.at(-1).avgReps, prev = records.at(-2)?.avgReps;
+    const values = records.map(r => r.max).filter(v => v != null);
+    return `<button class="chart-wrap progress-chart" data-progress="${i}">
+      <span class="chart-title">Carga máxima (${UNITS[unit]}) <b>${values.length ? 'Recorde ' + fmtKg(Math.max(...values)) : ''}</b></span>
+      ${this.graph(records, 'max', unit, 92)}
+      <span class="chart-title">Reps por série · média <b>${fmtKg(avg)} atual · ${fmtKg(prev)} anterior</b></span>
+      ${this.graph(records, 'avgReps', unit, 80)}
+      <span class="small">Ver progressão detalhada ›</span></button>`;
+  },
+
+  open(name, unit, log) {
+    Panel.show('Progressão · ' + name, `<label>Medida<select id="metric">
+      <option value="avgReps">Média de repetições por série</option>
+      ${Object.entries(UNITS).map(([k,v]) => `<option value="${k}">Carga máxima · ${v}</option>`).join('')}
+      </select></label><label>Período<select id="range"><option value="12">Últimos 12 treinos</option>
+      <option value="6">Últimos 6 treinos</option><option value="all">Todo o histórico</option></select></label>
+      <div id="progressData"></div>`);
+    const draw = () => {
+      const metric = $('#metric').value, avg = metric === 'avgReps';
+      const records = this.records(name, avg ? unit : metric, log).slice(-Number($('#range').value) || 0);
+      const field = avg ? 'avgReps' : 'max';
+      $('#progressData').innerHTML = this.graph(records, field, metric, 190, records.length) +
+        records.reverse().map(r => `<div class="card"><b>${r.today ? 'Atual · ' : ''}${fmtDate(r.ts, true)} · ${fmtKg(r[field])} ${avg ? 'reps/série' : UNITS[metric]}</b>
+        <div class="small muted">${r.sets.map(s => fmtSet(s) + (s.note ? ' · ' + esc(s.note) : '')).join('<br>') || 'Nenhuma série concluída'}</div></div>`).join('');
+    };
+    $('#metric').onchange = $('#range').onchange = draw;
+    draw();
+  },
+};

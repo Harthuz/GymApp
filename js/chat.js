@@ -29,7 +29,7 @@ const Chat = {
     const s = Store.state;
     const workouts = s.workouts.map(w => `- ${w.name}: ${w.exercises.map(e => `${e.name} ${e.sets}x${e.reps}`).join(', ')}`).join('\n') || '(nenhum)';
     const recent = [...s.sessions].sort((a, b) => b.startedAt - a.startedAt).slice(0, 8).map(x =>
-      `- ${fmtDate(x.startedAt, true)} ${x.workoutName}: ` + x.exercises.filter(e => e.sets.length).map(e => `${e.name} ${e.sets.map(z => `${z.weight ?? 0}kg×${z.reps ?? 0}`).join('/')}`).join('; ')
+      `- ${fmtDate(x.startedAt, true)} ${x.workoutName}: ` + x.exercises.filter(e => e.sets.length).map(e => `${e.name} ${e.sets.map(fmtSet).join('/')}`).join('; ')
     ).join('\n') || '(nenhum)';
     return `Você é o assistente de treino de musculação do app do usuário. Responda em português do Brasil, de forma direta.
 Data de hoje: ${new Date().toLocaleDateString('pt-BR')}.

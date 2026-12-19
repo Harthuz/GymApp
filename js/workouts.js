@@ -8,7 +8,7 @@ const Workouts = {
     if (s.active) {
       const done = s.active.logs.flat().filter(x => x.done).length;
       banner.innerHTML = `<div class="banner">
-        <div><b>${esc(s.active.workoutName)}</b><div class="muted small">Em andamento · ${done} séries feitas · ${fmtClock((Date.now() - s.active.startedAt) / 1000)}</div></div>
+        <div><b>${esc(s.active.workoutName)}</b><div class="muted small">Em andamento · ${done} séries feitas · ${fmtClock(Sessions.elapsed(s.active) / 1000)}</div></div>
         <button class="btn primary sm" data-act="resume">${ic('play')} Continuar</button></div>`;
     } else banner.innerHTML = '';
 
@@ -96,9 +96,11 @@ const Workouts = {
     $('#btnEditorSave').onclick = () => {
       this.collect();
       const w = this.editing;
-      w.exercises = w.exercises.filter(e => e.name.trim());
+      const valid = w.exercises.filter(e => e.name.trim());
       if (!w.name.trim()) return toast('Dê um nome ao treino');
-      if (!w.exercises.length) return toast('Adicione pelo menos um exercício');
+      if (!valid.length) return toast('Adicione pelo menos um exercício');
+      if (this.session) return Sessions.apply({ ...w, exercises: valid });
+      w.exercises = valid;
       Store.upsertWorkout(w);
       this.closeEditor();
       this.render();
@@ -106,9 +108,11 @@ const Workouts = {
     };
   },
 
-  openEditor(w) {
+  openEditor(w, session = false) {
+    this.session = session;
+    $('#btnEditorSave').textContent = session ? 'Aplicar só nesta sessão' : 'Salvar treino';
     this.editing = w ? JSON.parse(JSON.stringify(w)) : { id: uid(), name: '', description: '', createdAt: Date.now(), exercises: [{ name: '', sets: 3, reps: '10', rest: 90, weight: null, notes: '' }] };
-    $('#editorTitle').textContent = w ? 'Editar treino' : 'Novo treino';
+    $('#editorTitle').textContent = session ? 'Editar sessão' : w ? 'Editar treino' : 'Novo treino';
     $('#edName').value = this.editing.name;
     $('#edDesc').value = this.editing.description || '';
     this.renderEditorExercises();
@@ -130,8 +134,9 @@ const Workouts = {
           <label>Séries<input class="ex-sets" inputmode="numeric" value="${e.sets}" /></label>
           <label>Reps<input class="ex-reps" value="${esc(e.reps)}" /></label>
           <label>Desc. (s)<input class="ex-rest" inputmode="numeric" value="${e.rest}" /></label>
-          <label>Peso kg<input class="ex-weight" inputmode="decimal" value="${e.weight ?? ''}" /></label>
+          <label>Carga<input class="ex-weight" inputmode="decimal" value="${e.weight ?? ''}" /></label>
         </div>
+        <label>Unidade<select class="ex-unit">${unitOptions(e)}</select></label>
         <label>Observações<input class="ex-notes" value="${esc(e.notes || '')}" /></label>
       </div>`).join('');
   },
@@ -141,8 +146,10 @@ const Workouts = {
     w.name = $('#edName').value.trim();
     w.description = $('#edDesc').value.trim();
     w.exercises = $$('#edExercises .ex-edit').map(el => ({
+      source: w.exercises[+el.dataset.i]?.source,
+      unit: $('.ex-unit', el).value,
       name: $('.ex-name', el).value.trim(),
-      sets: Math.max(1, parseInt($('.ex-sets', el).value, 10) || 3),
+      sets: Math.min(100, Math.max(1, parseInt($('.ex-sets', el).value, 10) || 3)),
       reps: $('.ex-reps', el).value.trim() || '10',
       rest: Math.max(0, parseInt($('.ex-rest', el).value, 10) || 90),
       weight: num($('.ex-weight', el).value),

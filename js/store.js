@@ -36,7 +36,10 @@ const Store = {
       localStorage.setItem(STORE_KEY, JSON.stringify(this.state));
     } catch (e) {
       toast('Não foi possível salvar (armazenamento cheio?)');
+      return false;
     }
+    Sync.changed();
+    return true;
   },
 
   workout(id) { return this.state.workouts.find(w => w.id === id); },
@@ -84,14 +87,14 @@ const Store = {
   },
 
   // Histórico de um exercício (sessões finalizadas, ordem cronológica)
-  exerciseHistory(name, beforeTs = Infinity) {
+  exerciseHistory(name, beforeTs = Infinity, unit = 'kg') {
     const key = normName(name);
     const out = [];
     for (const s of this.state.sessions) {
       if (s.startedAt >= beforeTs) continue;
       const ex = s.exercises.find(e => normName(e.name) === key);
       if (!ex || !ex.sets.length) continue;
-      out.push({ ts: s.startedAt, sessionId: s.id, sets: ex.sets, ...setStats(ex.sets) });
+      out.push({ ts: s.startedAt, sessionId: s.id, sets: ex.sets, ...setStats(ex.sets, unit) });
     }
     return out.sort((a, b) => a.ts - b.ts);
   },
@@ -106,24 +109,25 @@ const Store = {
     return ds.reduce((a, b) => a + b, 0) / ds.length;
   },
 
-  lastSessionOf(workoutId) {
-    return this.state.sessions.filter(s => s.workoutId === workoutId).sort((a, b) => b.startedAt - a.startedAt)[0];
+  lastSessionOf(workoutId, before = Infinity) {
+    return this.state.sessions.filter(s => s.workoutId === workoutId && s.startedAt < before).sort((a, b) => b.startedAt - a.startedAt)[0];
   },
 };
 
-function setStats(sets) {
-  let max = null, volume = 0, best1rm = null, reps = 0;
+function setStats(sets, unit = 'kg') {
+  let max = null, volume = 0, best1rm = null, reps = 0, count = 0;
   for (const s of sets) {
-    const w = s.weight ?? 0, r = s.reps ?? 0;
-    reps += r;
-    volume += w * r;
-    if (s.weight != null && (max == null || s.weight > max)) max = s.weight;
-    if (s.weight != null && r > 0) {
-      const e = s.weight * (1 + r / 30); // Epley
-      if (best1rm == null || e > best1rm) best1rm = e;
+    const w = loadIn(s, unit);
+    if (s.reps != null) { reps += s.reps; count++; }
+    // Volume total sempre em kg. Placas sem massa conhecida ficam fora da soma.
+    volume += (loadIn(s) ?? 0) * (s.reps ?? 0);
+    if (w == null) continue;
+    max = max == null ? w : Math.max(max, w);
+    if (s.reps > 0 && ['kg', 'lb'].includes(unit)) {
+      best1rm = Math.max(best1rm ?? 0, w * (1 + s.reps / 30));
     }
   }
-  return { max, volume, best1rm, reps };
+  return { max, volume, best1rm, reps, avgReps: count ? reps / count : null };
 }
 
 // Estimativa de duração (segundos) a partir da estrutura do treino

@@ -10,7 +10,9 @@ O APK é uma casca nativa leve (~150 KB) com uma **WebView** que roda o mesmo ap
 
 Requisito: **Android 8.0 ou mais novo** (API 26).
 
-Para atualizar, basta instalar o APK novo por cima do antigo. Os seus dados são mantidos, desde que o APK novo tenha sido assinado com a **mesma chave** (veja [Assinatura](#assinatura)).
+**A v1.1.0 usa outra assinatura em relação à v1.0.5.** Exporte e confira o backup antes de desinstalar a versão antiga. Instale o novo APK e restaure o JSON pelo Histórico.
+
+Para atualizar entre versões com a mesma assinatura, basta instalar o APK novo por cima do antigo. Os seus dados são mantidos, desde que o APK novo tenha sido assinado com a **mesma chave** (veja [Assinatura](#assinatura)).
 
 ## O que muda em relação ao PWA
 
@@ -72,13 +74,7 @@ No Ubuntu/Debian também dá para usar os pacotes `aapt apksigner zipalign dalvi
 
 ## Publicar uma nova versão (Release)
 
-1. Atualize o `CHANGELOG.md`, criando a seção `## [1.0.1] - AAAA-MM-DD`.
-2. Crie e envie a tag:
-   ```bash
-   git tag v1.0.1
-   git push origin v1.0.1
-   ```
-3. O workflow [`release-apk.yml`](../.github/workflows/release-apk.yml) compila o APK e cria o **Release** `Treino v1.0.1`, usando como nota a seção do CHANGELOG e anexando o `Treino-v1.0.1.apk`.
+Siga os [comandos de publicação com gh](../README.md#releases) depois de gerar o APK. O modelo de workflow em `Claude outputs/` está fora da pasta de workflows ativos.
 
 O `versionCode` é calculado da versão: `1.2.3 → 10203`.
 

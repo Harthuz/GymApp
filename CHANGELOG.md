@@ -5,6 +5,17 @@ A seção da versão é usada automaticamente como nota do Release no GitHub.
 
 ## [Não lançado]
 
+## [1.1.0] - 2026-12-19
+
+**Aviso de instalação para quem usa a v1.0.5** — A assinatura do APK mudou. Antes de desinstalar, abra **Histórico → Exportar tudo** e confira o arquivo JSON em Downloads. Depois de instalar a nova versão, use **Histórico → Restaurar**. Guarde o backup em local seguro, pois ele inclui configurações de IA.
+
+### Adicionado
+- Edite a sessão em andamento sem alterar o modelo. Anote cada série e registre a carga em kg, lb, quantidade de placas ou número da placa.
+- Compare a média de repetições e a carga por exercício. Toque no gráfico para escolher a medida e o período.
+- Toque na semana para abrir o calendário, navegar entre meses, editar uma sessão ou retomar as séries pendentes no dia original.
+- Acompanhe o descanso no contador flutuante ao sair do treino.
+- Envie os treinos do celular para PostgreSQL pela VPN com o [serviço opcional de sincronização](https://github.com/Harthuz/GymApp/blob/v1.1.0/sync/README.md). O app mostra o status do envio e mantém os dados locais.
+
 ## [1.0.5] - 2026-12-11
 
 ### Alterado

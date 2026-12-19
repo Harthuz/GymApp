@@ -22,7 +22,9 @@ function handler(req, res) {
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400); return res.end(); }
   if (p.endsWith('/')) p += 'index.html';
   const file = path.normalize(path.join(ROOT, p));
-  if (!file.startsWith(ROOT) || file.includes(path.sep + 'certs' + path.sep)) { res.writeHead(403); return res.end(); }
+  // Sirva somente o app. O keystore Android e a configuração do banco são privados.
+  const asset = path.relative(ROOT, file).split(path.sep).join('/');
+  if (!/^(?:index\.html|manifest\.webmanifest|icon\.svg|sw\.js|(?:js|css|icons)\/[\w.-]+\.(?:js|css|png))$/.test(asset)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Não encontrado'); }
     const headers = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' };

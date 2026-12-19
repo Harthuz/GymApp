@@ -20,6 +20,7 @@ const App = {
 
   // Botão voltar do Android: retorna true se tratou (senão o app fecha)
   onBack() {
+    if (!$('#panel').classList.contains('hidden')) { Panel.close(); return true; }
     const sheet = $('#pwaSheet');
     if (sheet) { sheet.remove(); return true; }
     if (!$('#editor').classList.contains('hidden')) { Workouts.closeEditor(); return true; }
@@ -34,6 +35,7 @@ const App = {
   init() {
     Store.load();
     $$('.tab').forEach(t => t.onclick = () => this.go(t.dataset.view));
+    Sync.init();
     Home.bind();
     Workouts.bind();
     Player.bind();

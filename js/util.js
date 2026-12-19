@@ -90,3 +90,27 @@ function download(filename, text) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
+
+const UNITS = { kg: 'kg', lb: 'lb', plates: 'placas', pin: 'nº da placa' };
+function unitOf(item) {
+  return Object.hasOwn(UNITS, item?.unit) ? item.unit : 'kg';
+}
+function unitOptions(item) {
+  return Object.entries(UNITS).map(([key, label]) =>
+    `<option value="${key}" ${unitOf(item) === key ? 'selected' : ''}>${label}</option>`).join('');
+}
+function loadIn(set, unit = 'kg') {
+  if (set?.weight == null) return null;
+  const from = unitOf(set);
+  if (from === unit) return set.weight;
+  if (from === 'lb' && unit === 'kg') return set.weight * 0.45359237;
+  if (from === 'kg' && unit === 'lb') return set.weight / 0.45359237;
+  return null;
+}
+function fmtLoad(item) {
+  if (item.weight == null) return '–';
+  return unitOf(item) === 'pin' ? 'nº ' + fmtKg(item.weight) : fmtKg(item.weight) + ' ' + UNITS[unitOf(item)];
+}
+function fmtSet(s) {
+  return `${fmtLoad(s)} × ${s.reps ?? '–'}`;
+}

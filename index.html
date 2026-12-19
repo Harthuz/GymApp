@@ -19,7 +19,7 @@
 <body>
   <header class="topbar">
     <h1 id="topTitle">Treinos</h1>
-    <div id="topActions"></div>
+    <div class="tools"><button class="btn sm" id="syncBtn"></button><div id="topActions"></div></div>
   </header>
 
   <main id="views">
@@ -117,6 +117,7 @@
     <div class="player-top">
       <button class="icon-btn" id="btnPlayerClose" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       <div class="progress"><div id="progressBar"></div></div>
+      <button class="btn sm" id="editSession">Editar</button>
       <span id="playerClock" class="clock">00:00</span>
       <button class="btn sm finish-now" id="btnFinishNow"><svg class="ic" aria-hidden="true"><use href="#i-circle-check"/></svg> Finalizar</button>
     </div>
@@ -139,6 +140,8 @@
     </div>
   </div>
 
+  <div id="panel" class="sheet hidden" role="dialog" aria-modal="true"></div>
+  <button id="floatingTimer" class="rest-pill hidden"></button>
   <div id="toast" class="toast"></div>
 
   <script src="js/util.js"></script>
@@ -154,6 +157,9 @@
   <script src="js/history.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/import.js"></script>
+  <script src="js/sessions.js"></script>
+  <script src="js/panel.js"></script>
+  <script src="js/sync.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

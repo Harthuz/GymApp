@@ -85,6 +85,7 @@ function normalizeWorkouts(data) {
         sets: Math.min(Math.max(sets, 1), 12),
         reps: String(pick(e, 'repeticoes', 'repetições', 'reps', 'repetitions') ?? '10'),
         rest: parseInt(pick(e, 'descanso_segundos', 'descanso', 'rest', 'rest_seconds') ?? 90, 10) || 90,
+        unit: unitOf({ unit: e.unidade || e.unit }),
         weight: num(pick(e, 'peso_sugerido_kg', 'peso_kg', 'peso', 'weight', 'weight_kg')),
         notes: String(pick(e, 'observacoes', 'observações', 'obs', 'notes') ?? ''),
       });
@@ -118,7 +119,7 @@ function parseSetEntry(x) {
   const reps = pick(x, 'reps', 'repeticoes', 'repetições');
   const weight = pick(x, 'peso_kg', 'peso', 'weight', 'weight_kg', 'kg');
   if (reps == null && weight == null) return null;
-  return { reps: reps != null ? parseInt(reps, 10) : null, weight: weight != null ? num(weight) : null };
+  return { unit: unitOf({ unit: x.unidade || x.unit }), note: String(x.anotacao || x.note || ''), reps: reps != null ? parseInt(reps, 10) : null, weight: weight != null ? num(weight) : null };
 }
 
 function parseDate(d, hora) {
@@ -173,7 +174,8 @@ function workoutToJSON(w) {
     descricao: w.description || '',
     exercicios: w.exercises.map(e => ({
       nome: e.name, series: e.sets, repeticoes: e.reps, descanso_segundos: e.rest,
-      peso_sugerido_kg: e.weight ?? null, observacoes: e.notes || '',
+      ...(unitOf(e) === 'kg' ? { peso_sugerido_kg: e.weight ?? null } : { peso: e.weight ?? null, unidade: e.unit }),
+      observacoes: e.notes || '',
     })),
   };
 }

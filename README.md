@@ -32,6 +32,7 @@
   - [Android (APK)](#android-apk)
   - [PWA no navegador](#pwa-no-navegador)
 - [Rodar localmente](#rodar-localmente)
+- [Sincronizar com PostgreSQL pela VPN](sync/README.md)
 - [Chat com IA local](#chat-com-ia-local)
 - [Importar treino por JSON](#importar-treino-por-json)
 - [Releases](#releases)
@@ -93,10 +94,15 @@ Treinos ──▶ Iniciar ──▶ Visão geral
 - O descanso vem depois de **cada série**. Ele começa sozinho quando você marca uma série (✓) e arrasta para baixo.
 - Quando o timer acaba, o botão decide o caminho: se falta série, **Resetar e voltar para a série N**; se todas estão marcadas, **Parar e ir para o próximo exercício**.
 - A rolagem é livre: dá para espiar os outros exercícios a qualquer momento. Passar por um descanso só olhando não dispara o timer (use ▶ para iniciar na mão).
-- Para encerrar antes do fim, toque em **Finalizar**, no topo: o resumo abre, e só as séries que você marcou são salvas.
+- **Editar** durante o treino altera a sessão e preserva o modelo. Cada série tem uma anotação própria. Use kg, lb, quantidade de placas ou número da placa. O app converte lb em kg para o volume e desconsidera placas de massa desconhecida.
+- Toque no gráfico para comparar cargas ou a média de repetições por série concluída. O menu permite escolher o período.
+- **Finalizar** abre o resumo. Só as séries marcadas contam nas estatísticas. Toque na semana da tela inicial, escolha o dia e use **Editar** para corrigir sem somar tempo ou **Retomar treino** para concluir pendências. Para sessões anteriores à v1.1.0, o app estima as pendências pelo modelo disponível.
+- Ao fechar os slides, toque no relógio flutuante para voltar ao treino ou ao descanso.
 - Se você fechar o app no meio do treino, nada se perde: aparece **Continuar** na aba Treinos.
 
 ## Instalar
+
+> **Migração do APK v1.0.5 para v1.1.0** — A assinatura mudou. Exporte e confira o backup em JSON antes de desinstalar. Instale o APK novo e restaure o arquivo pelo Histórico.
 
 ### Android (APK)
 
@@ -238,23 +244,26 @@ O app tem **um formato padrão** para importar treinos e histórico. Use a aba *
 
 Também são aceitas as chaves em inglês: `workouts`, `history`, `exercises`, `sets`, `reps`, `rest`, `weight`, `notes`, `date`.
 
+Para outras unidades, use `"peso": 5, "unidade": "plates"` no exercício ou série. As opções são `kg`, `lb`, `plates` (quantidade) e `pin` (número da placa). Em séries, use `"anotacao"` para o texto livre.
+
 > A evolução de cada exercício é acompanhada pelo **nome** (sem diferenciar maiúsculas e acentos). Mantenha os nomes iguais entre os treinos e o histórico.
 
-**Backup completo:** em Histórico → Exportar tudo / Restaurar há um formato próprio, que guarda tudo, inclusive as configurações. **Restaurar substitui todos os dados.** Para juntar dados, use a importação acima.
+**Backup completo:** em Histórico → Exportar tudo / Restaurar há um formato próprio, que guarda os treinos, sessões e configurações de IA. Conversas e destino de sincronização ficam fora do arquivo. **Restaurar substitui todos os dados.** Para juntar dados, use a importação acima.
 
 ## Releases
 
 Cada versão é publicada em **[Releases](../../releases)** com o APK anexado e as notas tiradas do [CHANGELOG](CHANGELOG.md).
 
-Para publicar uma nova versão:
-1. Crie a seção `## [1.0.1] - AAAA-MM-DD` no `CHANGELOG.md`.
-2. Envie a tag:
-   ```bash
-   git tag v1.0.1
-   git push origin v1.0.1
-   ```
+Com a versão registrada no changelog, o APK assinado localmente e o commit enviado para `main`, publique pelo GitHub CLI na raiz do projeto.
 
-O workflow [`release-apk.yml`](.github/workflows/release-apk.yml) compila e assina o APK e cria o Release. Para assinar sempre com a mesma chave (necessário para atualizar o app sem desinstalar), configure os secrets descritos em [docs/ANDROID.md → Assinatura](docs/ANDROID.md#assinatura).
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+awk '/^## \[1.1.0\]/{show=1; next} /^## /{show=0} show' CHANGELOG.md > android/build/release.md
+gh release create v1.1.0 android/build/Treino-v1.1.0.apk --verify-tag --title "Treino v1.1.0" --notes-file android/build/release.md
+```
+
+Guarde a pasta `android/keystore/` fora do Git para assinar as próximas versões. Veja [Assinatura](docs/ANDROID.md#assinatura).
 
 ## Estrutura do projeto
 
@@ -293,8 +302,8 @@ O workflow [`release-apk.yml`](.github/workflows/release-apk.yml) compila e assi
 
 ## Roadmap
 
-- [ ] Sincronizar os dados com o PC (mesmo histórico no celular e no computador)
-- [ ] Timer também entre as séries
+- [x] Enviar os treinos do celular ao PostgreSQL pela VPN
+- [x] Timer também entre as séries
 - [ ] Ferramentas para a IA ler e alterar treinos diretamente
 - [ ] Gráfico de volume semanal e estimativa de 1RM
 - [ ] Biblioteca de exercícios com vídeo/GIF
