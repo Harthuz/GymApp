@@ -77,10 +77,11 @@ const Workouts = {
     $('#editor').onclick = e => { if (e.target.id === 'editor') this.closeEditor(); };
     $('#btnAddEx').onclick = () => {
       this.collect();
-      this.editing.exercises.push({ name: '', sets: 3, reps: '10', rest: 90, weight: null, notes: '' });
-      this.renderEditorExercises();
-      const inputs = $$('#edExercises .ex-name');
-      inputs[inputs.length - 1]?.focus();
+      Exercises.pick({ title: 'Adicionar exercício', onPick: x => {
+        this.editing.exercises.push({ exerciseId: x.id, name: x.name, unit: Exercises.lastUnit(x.id), sets: 3, reps: '10', rest: 90, weight: null, notes: '' });
+        this.renderEditorExercises();
+        $('#edExercises').lastElementChild.scrollIntoView({ block: 'nearest' });
+      } });
     };
     $('#edExercises').onclick = e => {
       const btn = e.target.closest('[data-ex]');
@@ -88,6 +89,12 @@ const Workouts = {
       this.collect();
       const i = +btn.closest('.ex-edit').dataset.i;
       const arr = this.editing.exercises;
+      if (btn.dataset.ex === 'swap') {
+        return Exercises.pick({ title: 'Trocar exercício', onPick: x => {
+          Object.assign(arr[i], { exerciseId: x.id, name: x.name });
+          this.renderEditorExercises();
+        } });
+      }
       if (btn.dataset.ex === 'up' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
       if (btn.dataset.ex === 'down' && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
       if (btn.dataset.ex === 'rm') arr.splice(i, 1);
@@ -96,7 +103,7 @@ const Workouts = {
     $('#btnEditorSave').onclick = () => {
       this.collect();
       const w = this.editing;
-      const valid = w.exercises.filter(e => e.name.trim());
+      const valid = w.exercises;
       if (!w.name.trim()) return toast('Dê um nome ao treino');
       if (!valid.length) return toast('Adicione pelo menos um exercício');
       if (this.session) return Sessions.apply({ ...w, exercises: valid });
@@ -111,7 +118,7 @@ const Workouts = {
   openEditor(w, session = false) {
     this.session = session;
     $('#btnEditorSave').textContent = session ? 'Aplicar só nesta sessão' : 'Salvar treino';
-    this.editing = w ? JSON.parse(JSON.stringify(w)) : { id: uid(), name: '', description: '', createdAt: Date.now(), exercises: [{ name: '', sets: 3, reps: '10', rest: 90, weight: null, notes: '' }] };
+    this.editing = w ? JSON.parse(JSON.stringify(w)) : { id: uid(), name: '', description: '', createdAt: Date.now(), exercises: [] };
     $('#editorTitle').textContent = session ? 'Editar sessão' : w ? 'Editar treino' : 'Novo treino';
     $('#edName').value = this.editing.name;
     $('#edDesc').value = this.editing.description || '';
@@ -122,10 +129,14 @@ const Workouts = {
   closeEditor() { $('#editor').classList.add('hidden'); this.editing = null; },
 
   renderEditorExercises() {
+    if (!this.editing.exercises.length) {
+      $('#edExercises').innerHTML = '<p class="muted small">Escolha exercícios já cadastrados ou crie novos.</p>';
+      return;
+    }
     $('#edExercises').innerHTML = this.editing.exercises.map((e, i) => `
       <div class="ex-edit" data-i="${i}">
         <div class="head">
-          <input class="ex-name" value="${esc(e.name)}" placeholder="Exercício ${i + 1}" />
+          <button class="ex-pick" data-ex="swap" title="Trocar exercício"><span>${esc(e.name)}</span>${ic('chevron-down')}</button>
           <button class="icon-btn" data-ex="up" title="Subir">${ic('arrow-up')}</button>
           <button class="icon-btn" data-ex="down" title="Descer">${ic('arrow-down')}</button>
           <button class="icon-btn" data-ex="rm" title="Remover">${ic('x')}</button>
@@ -148,7 +159,8 @@ const Workouts = {
     w.exercises = $$('#edExercises .ex-edit').map(el => ({
       source: w.exercises[+el.dataset.i]?.source,
       unit: $('.ex-unit', el).value,
-      name: $('.ex-name', el).value.trim(),
+      exerciseId: w.exercises[+el.dataset.i].exerciseId,
+      name: w.exercises[+el.dataset.i].name,
       sets: Math.min(100, Math.max(1, parseInt($('.ex-sets', el).value, 10) || 3)),
       reps: $('.ex-reps', el).value.trim() || '10',
       rest: Math.max(0, parseInt($('.ex-rest', el).value, 10) || 90),

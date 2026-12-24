@@ -34,7 +34,7 @@ const Sessions = {
     const exercises = [], logs = [];
     for (const { sets, pending = [], targetSets, ...plan } of session.exercises) {
       // Sessões antigas só guardavam nome e séries concluídas.
-      const old = !targetSets && template?.exercises.find(e => normName(e.name) === normName(plan.name));
+      const old = !targetSets && template?.exercises.find(e => e.exerciseId === plan.exerciseId);
       const e = { reps: '10', rest: 90, ...old, ...plan,
         unit: unitOf(plan.unit ? plan : sets[0] || old),
         sets: targetSets || Math.max(sets.length, old?.sets || 1) };

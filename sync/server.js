@@ -13,12 +13,26 @@ const origins = new Set(['https://appassets.androidplatform.net', env.APP_ORIGIN
 
 async function handle(req, res) {
   const end = status => { res.writeHead(status); res.end(); };
-  if (req.socket.remoteAddress !== phone || !origins.has(req.headers.origin)) return end(403);
+  const allowed = req.socket.remoteAddress === phone;
+  const originOK = origins.has(req.headers.origin);
+  res.on('finish', () => console.info(req.method, res.statusCode,
+    'celular autorizado:', allowed, 'origem autorizada:', originOK));
+  if (!allowed) return end(403);
+  if (req.method === 'GET' && req.url === '/gymapp/status') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end('GymApp conectado pela VPN. Volte ao aplicativo e sincronize.');
+  }
+  if (!originOK) return end(403);
   if (req.url !== '/gymapp/sync') return end(404);
   res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
   res.setHeader('Access-Control-Allow-Methods', 'POST');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  if (req.method === 'OPTIONS') return end(204);
+  if (req.method === 'OPTIONS') {
+    if (req.headers['access-control-request-private-network'] === 'true') {
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
+    }
+    return end(204);
+  }
   if (req.method !== 'POST') return end(405);
   if (req.headers['content-type'] !== 'application/json') return end(415);
   const chunks = [];
@@ -29,10 +43,10 @@ async function handle(req, res) {
       if (size > 16 * 1024 * 1024) return end(413);
       chunks.push(chunk);
     }
-    const { version, workouts, sessions, active } = JSON.parse(Buffer.concat(chunks).toString());
-    if (version !== 1 || !Array.isArray(workouts) || !Array.isArray(sessions) ||
+    const { version, exercises = [], workouts, sessions, active } = JSON.parse(Buffer.concat(chunks).toString());
+    if (version !== 1 || !Array.isArray(exercises) || !Array.isArray(workouts) || !Array.isArray(sessions) ||
       !(active === null || (Array.isArray(active.logs) && Array.isArray(active.exercises)))) return end(400);
-    payload = { version, workouts, sessions, active };
+    payload = { version, exercises, workouts, sessions, active };
   } catch { return end(400); }
   try {
     await pool.query(`INSERT INTO gymapp_snapshot (id, payload) VALUES (1, $1)

@@ -7,6 +7,7 @@ const Store = {
   defaults() {
     return {
       version: 1,
+      exercises: [],  // catálogo (js/exercises.js)
       workouts: [],
       sessions: [],   // treinos finalizados
       active: null,   // treino em andamento
@@ -26,18 +27,26 @@ const Store = {
     if (!this.state.workouts.length && !this.state.sessions.length && !localStorage.getItem(STORE_KEY + '.seeded')) {
       this.state.workouts.push(SEED_WORKOUT());
       localStorage.setItem(STORE_KEY + '.seeded', '1');
-      this.save();
     }
+    const before = JSON.stringify(this.state);
+    Exercises.migrate(this.state);
+    this.migrated = JSON.stringify(this.state) !== before;
+    if (this.migrated) this.persist();
     return this.state;
   },
 
-  save() {
+  persist() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(this.state));
+      return true;
     } catch (e) {
       toast('Não foi possível salvar (armazenamento cheio?)');
       return false;
     }
+  },
+
+  save() {
+    if (!this.persist()) return false;
     Sync.changed();
     return true;
   },
@@ -64,6 +73,8 @@ const Store = {
       if (old) { Object.assign(old, { description: w.description, exercises: w.exercises }); r.updated++; }
       else { st.workouts.unshift(w); r.added++; }
     });
+    // nomes importados passam pelo catálogo: reaproveita os existentes e cria só os novos
+    Exercises.link(st.workouts.flatMap(w => w.exercises));
     const day = t => new Date(t).toDateString();
     const seen = new Set(st.sessions.map(s => normName(s.workoutName) + '|' + day(s.startedAt)));
     for (const s of sessions) {
@@ -81,6 +92,7 @@ const Store = {
       st.sessions.push({ ...rest, workoutId: s.workoutId || (w ? w.id : 'hist-' + normName(s.workoutName)) });
       r.sessionsAdded++;
     }
+    Exercises.link(st.sessions.flatMap(s => s.exercises));
     st.sessions.sort((a, b) => a.startedAt - b.startedAt);
     this.save();
     return r;
@@ -88,13 +100,14 @@ const Store = {
 
   // Histórico de um exercício (sessões finalizadas, ordem cronológica)
   exerciseHistory(name, beforeTs = Infinity, unit = 'kg') {
-    const key = normName(name);
+    const id = Exercises.find(name)?.id;
     const out = [];
+    if (!id) return out;
     for (const s of this.state.sessions) {
       if (s.startedAt >= beforeTs) continue;
-      const ex = s.exercises.find(e => normName(e.name) === key);
-      if (!ex || !ex.sets.length) continue;
-      out.push({ ts: s.startedAt, sessionId: s.id, sets: ex.sets, ...setStats(ex.sets, unit) });
+      const sets = s.exercises.filter(e => e.exerciseId === id).flatMap(e => e.sets);
+      if (!sets.length) continue;
+      out.push({ ts: s.startedAt, sessionId: s.id, sets, ...setStats(sets, unit) });
     }
     return out.sort((a, b) => a.ts - b.ts);
   },

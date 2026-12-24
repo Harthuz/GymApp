@@ -6,13 +6,14 @@ const Sync = {
   init() {
     this.config = JSON.parse(localStorage.getItem(this.key) || '{}');
     this.previous = this.payload();
+    if (Store.migrated && this.config.ip) this.config.pending = true;
     $('#syncBtn').onclick = () => this.open();
     this.update();
   },
 
   payload() {
-    const { version, workouts, sessions, active } = Store.state;
-    return JSON.stringify({ version, workouts, sessions, active });
+    const { version, exercises, workouts, sessions, active } = Store.state;
+    return JSON.stringify({ version, exercises, workouts, sessions, active });
   },
 
   changed() {
@@ -43,11 +44,11 @@ const Sync = {
   },
 
   open() {
-    Panel.show('Sincronização', `<p class="muted small">Opcional · celular → PostgreSQL. Cada envio substitui a cópia remota dos treinos, sessões e treino em andamento. Conversas e configurações ficam neste aparelho.</p>
+    Panel.show('Sincronização', `<p class="muted small">Opcional · celular → PostgreSQL. Cada envio substitui a cópia remota dos exercícios, treinos, sessões e treino em andamento. Conversas e configurações ficam neste aparelho.</p>
       <p id="syncStatus" role="status"></p>
       <form id="syncForm">
         <label>IPv4 do computador na VPN<input id="syncIp" placeholder="10.8.0.1" required value="${esc(this.config.ip)}"></label>
-        <label>Porta do serviço de sincronização<input id="syncPort" type="number" min="1" max="65535" required value="${this.config.port || 5432}"></label>
+        <label>Porta do serviço de sincronização<input id="syncPort" type="number" min="1" max="65535" required value="${this.config.port || 8787}"></label>
         <p class="muted small">Requer o serviço GymApp no computador. Use apenas dentro da VPN.</p>
         <button class="btn primary block">Sincronizar agora</button>
         <button type="button" class="btn ghost block" id="disconnect">Desconectar</button>

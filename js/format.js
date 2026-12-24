@@ -21,6 +21,12 @@ const FORMAT_RULES = `Regras do formato:
 - Não use comentários nem vírgula sobrando no JSON.
 - Opcional: "historico" (lista) com treinos já feitos: {"data": "AAAA-MM-DD", "treino": "nome", "modelo": "nome do treino-modelo (opcional)", "exercicios": [{"nome": "...", "series": [{"reps": 8, "peso_kg": 80}]}]}.`;
 
+// Nomes já cadastrados, para a IA reaproveitar em vez de criar variações.
+function exerciseNamesRule() {
+  const names = Exercises.list.map(x => x.name).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return names.length ? `\nExercícios já cadastrados no app. Quando o exercício for um destes, copie o nome exatamente. Só crie um nome novo se não houver equivalente:\n${names.map(n => '- ' + n).join('\n')}\n` : '';
+}
+
 function buildExternalPrompt(goal) {
   const g = (goal || '').trim() || '[DESCREVA AQUI O TREINO QUE VOCÊ QUER: objetivo, divisão, tempo disponível, equipamentos, limitações]';
   return `Você é um personal trainer. Monte o(s) treino(s) de academia pedido(s) abaixo e devolva no formato JSON exato que meu aplicativo importa.
@@ -28,7 +34,7 @@ function buildExternalPrompt(goal) {
 Pedido: ${g}
 
 ${FORMAT_RULES}
-
+${exerciseNamesRule()}
 Exemplo do formato:
 ${JSON.stringify(FORMAT_EXAMPLE, null, 2)}`;
 }

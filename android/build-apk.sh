@@ -70,7 +70,11 @@ else
   DX="$(command -v dx || command -v dalvik-exchange)"
   "$DX" --dex --min-sdk-version="$MIN_SDK" --output="$OUT/dex/classes.dex" "$OUT/classes"
 fi
-(cd "$OUT/dex" && zip -q -u "$OUT/unsigned.apk" classes.dex)
+if command -v zip >/dev/null; then
+  (cd "$OUT/dex" && zip -q -u "$OUT/unsigned.apk" classes.dex)
+else
+  (cd "$OUT/dex" && aapt add "$OUT/unsigned.apk" classes.dex >/dev/null)
+fi
 
 # 4) alinhar + assinar
 echo "==> Alinhando e assinando"

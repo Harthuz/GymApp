@@ -27,6 +27,12 @@ const Importer = {
       html += `<div class="import-ok"><b>${ic('chart-line')} Histórico: ${sessions.length} treino(s), ${nSets} séries</b>
         <div class="muted small">${fmtDate(sorted[0].startedAt, true)} a ${fmtDate(sorted[sorted.length - 1].startedAt, true)} · treinos do mesmo dia já registrados são ignorados</div></div>`;
     }
+    const names = new Map([...workouts, ...sessions].flatMap(w => w.exercises).map(e => [exerciseKey(e.name), e.name]));
+    const fresh = [...names.values()].filter(n => !Exercises.find(n));
+    if (fresh.length) {
+      html += `<div class="import-ok"><b>${ic('plus')} ${fresh.length} exercício(s) novo(s) no catálogo</b>
+        <div class="muted small">${fresh.map(n => { const s = Exercises.similar(n)[0]; return esc(n) + (s ? ` (parecido com ${esc(s.name)})` : ''); }).join(' · ')}</div></div>`;
+    }
     html += errors.map(e => `<div class="import-err">${esc(e)}</div>`).join('');
     out.innerHTML = html;
 

@@ -20,7 +20,7 @@ const History = {
     $$('[data-hist]').forEach(b => b.classList.toggle('active', b.dataset.hist === this.mode));
     const el = $('#histContent');
     const sessions = [...Store.state.sessions].sort((a, b) => b.startedAt - a.startedAt);
-    if (!sessions.length) {
+    if (!sessions.length && (this.mode === 'sessoes' || !Exercises.list.length)) {
       el.innerHTML = `<div class="empty">Nenhum treino finalizado ainda.</div>`;
       return;
     }
@@ -33,14 +33,17 @@ const History = {
           <div class="kpi"><b>${(totalVol / 1000).toFixed(1).replace('.', ',')}t</b><span>volume total</span></div>
         </div>` + sessions.map(s => this.sessionCard(s)).join('');
     } else {
-      // agrupa por exercício
-      const names = new Map();
-      for (const s of sessions) for (const e of s.exercises) if (e.sets.length) {
-        const k = normName(e.name);
-        if (!names.has(k)) names.set(k, e.name);
-      }
-      el.innerHTML = [...names.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(n => {
+      el.innerHTML = [...Exercises.list].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(x => {
+        const { id, name: n, aliases } = x, group = Exercises.groupOf(x);
         const recent = Store.exerciseHistory(n).at(-1);
+        const manage = `${aliases.length ? `<p class="muted small">Também conhecido como: ${esc(aliases.join(', '))}</p>` : ''}
+          <label class="small">Grupo muscular<select data-exgroup="${esc(id)}">${EX_GROUPS.map(g => `<option${g === group ? ' selected' : ''}>${g}</option>`).join('')}</select></label>
+          <div class="row-actions" data-exercise="${esc(id)}"><button class="btn sm" data-exact="rename">Renomear</button>
+          <button class="btn sm" data-exact="merge">Juntar com outro</button>
+          ${Exercises.usage(id).any ? '' : '<button class="btn sm danger" data-exact="remove">Excluir</button>'}</div>`;
+        if (!recent) {
+          return `<details class="card hist-item"><summary><div><b>${esc(n)}</b><div class="muted small">sem registros</div></div>${ic('chevron-down', 'chev')}</summary>${manage}</details>`;
+        }
         const unit = unitOf(recent.sets.at(-1));
         const h = Store.exerciseHistory(n, Infinity, unit);
         const last = h[h.length - 1];
@@ -48,8 +51,24 @@ const History = {
         const pr = ws.length ? `recorde ${fmtKg(Math.max(...ws))} ${UNITS[unit]}` : 'sem carga';
         return `<details class="card hist-item"><summary><div><b>${esc(n)}</b><div class="muted small">${h.length} ${h.length === 1 ? 'registro' : 'registros'} · ${pr} · último ${fmtDate(last.ts)}</div></div>${ic('chevron-down', 'chev')}</summary>
           <div style="margin-top:10px"><button class="chart-wrap progress-chart" data-name="${esc(n)}" data-unit="${unit}">${Progress.graph(h, 'max', unit, 120, 20)}Ver progressão detalhada ›</button>
-          <div class="hist-rows">${h.slice(-6).reverse().map(x => `<div><span>${fmtDate(x.ts)}</span><span>${x.sets.map(fmtSet).join(' · ')}</span></div>`).join('')}</div></div></details>`;
+          <div class="hist-rows">${h.slice(-6).reverse().map(x => `<div><span>${fmtDate(x.ts)}</span><span>${x.sets.map(fmtSet).join(' · ')}</span></div>`).join('')}</div>${manage}</div></details>`;
       }).join('');
+    }
+  },
+
+  manage(action, id) {
+    const x = Exercises.get(id);
+    const done = msg => { Store.save(); this.render(); toast(msg); };
+    if (action === 'rename') {
+      const name = prompt('Novo nome (muda também nos treinos e no histórico)', x.name);
+      if (name && Exercises.rename(id, name)) done('Exercício renomeado');
+    }
+    if (action === 'remove' && confirm(`Excluir "${x.name}" do catálogo?`) && Exercises.remove(id)) done('Exercício excluído');
+    if (action === 'merge') {
+      Exercises.pick({ title: `Juntar "${x.name}" com…`, allowCreate: false, exclude: id, onPick: to => {
+        if (!confirm(`Passar os treinos e o histórico de "${x.name}" para "${to.name}"? Não dá para desfazer.`)) return;
+        if (Exercises.merge(id, to.id)) done('Exercícios unidos');
+      } });
     }
   },
 
@@ -62,6 +81,8 @@ const History = {
       if (chart) Progress.open(chart.dataset.name, chart.dataset.unit);
     });
     $('#histContent').onclick = e => {
+      const act = e.target.closest('[data-exact]');
+      if (act) return this.manage(act.dataset.exact, act.closest('[data-exercise]').dataset.exercise);
       const del = e.target.closest('[data-del]');
       const id = del?.closest('[data-id]').dataset.id;
       if (id && Store.state.active?.id === id) return toast('Esta sessão está em andamento.');
@@ -70,6 +91,13 @@ const History = {
         Store.save();
         this.render();
       }
+    };
+    $('#histContent').onchange = e => {
+      const id = e.target.dataset.exgroup;
+      if (!id) return;
+      Exercises.get(id).group = e.target.value;
+      Store.save();
+      toast('Grupo muscular alterado');
     };
     $('#btnExport').onclick = () => {
       const data = { ...Store.state, chat: undefined, exportedAt: new Date().toISOString() };
@@ -84,6 +112,7 @@ const History = {
         if (!confirm(`Restaurar backup com ${data.workouts.length} treinos e ${data.sessions.length} sessões? Isso substitui os dados atuais.`)) return;
         Player.stopTimer();
         Store.state = Object.assign(Store.defaults(), data, { chat: Store.state.chat, settings: data.settings || Store.state.settings });
+        Exercises.migrate(Store.state);
         Store.save();
         Player.restoreTimer();
         App.refresh();

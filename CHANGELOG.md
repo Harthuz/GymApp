@@ -3,7 +3,18 @@
 Todas as mudanças relevantes do projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [SemVer](https://semver.org/lang/pt-BR/).
 A seção da versão é usada automaticamente como nota do Release no GitHub.
 
-## [Não lançado]
+## [1.2.0] - 2026-12-24
+
+### Adicionado
+- **Catálogo de exercícios.** Ao criar ou editar um treino, escolha um exercício já cadastrado ou crie um novo. O app avisa quando existe um parecido.
+- Na lista de exercícios, filtre por **grupo muscular** e ordene por **A–Z**, **Mais recentes** ou **Menos feitos**. O grupo é deduzido do nome e pode ser corrigido em **Histórico → Exercícios**.
+- Renomeie, junte ou exclua exercícios em **Histórico → Exercícios**. O nome antigo vira apelido e continua reconhecido nas importações.
+- O prompt externo e o chat informam à IA os exercícios já cadastrados.
+- O banco ganhou visões de exercícios, treinos, sessões e séries em `sync/schema.sql`.
+
+### Alterado
+- Dados e backups anteriores são convertidos ao abrir: variações de escrita do mesmo exercício são unidas, com o histórico.
+- A sincronização envia também o catálogo. Atualize e reinicie o serviço no computador para gravá-lo.
 
 ## [1.1.0] - 2026-12-19
 

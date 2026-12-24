@@ -42,6 +42,7 @@ ${recent}
 
 Quando o usuário pedir para criar, montar ou ajustar um treino, inclua na resposta UM bloco \`\`\`json com o treino no formato abaixo (o app detecta o bloco e oferece um botão para salvar). Fora do bloco, no máximo 2 frases curtas.
 ${FORMAT_RULES.replace('- Responda SOMENTE com um bloco JSON válido, sem texto antes ou depois.\n', '')}
+${exerciseNamesRule()}
 Exemplo:
 \`\`\`json
 ${JSON.stringify(FORMAT_EXAMPLE)}
