@@ -50,9 +50,10 @@
 - **Página inicial com o seu progresso.** Mostra a sequência de dias treinados, a sugestão do próximo treino (o que você fez há mais tempo) e as estatísticas da semana e do mês, com gráfico de volume e calendário.
 - **Treino em slides verticais.** Você arrasta e passa por visão geral → exercício → descanso → … → resumo. Você rola livremente entre os exercícios. O descanso vem depois de cada série: quando ele acaba, você volta para o mesmo exercício se faltar série, ou segue para o próximo se todas estiverem marcadas. A navegação é inspirada no [wger](https://wger.de).
 - **Catálogo de exercícios sem duplicatas.** Ao montar um treino, você escolhe um exercício já cadastrado ou cria um novo. O app reconhece variações de escrita e avisa quando já existe um parecido.
-- **Registro rápido de séries.** Os campos já vêm preenchidos com os valores da última vez. Se você repetiu, basta tocar em ✓.
+- **Registro rápido de séries.** Os campos já vêm preenchidos com os valores da última vez. Se você repetiu, basta tocar em ✓: o app vai para o descanso e o timer começa.
 - **Evolução por exercício.** Cada exercício mostra a carga máxima de cada treino em gráfico, o seu recorde e o que você fez na última vez.
 - **Timer de descanso entre séries.** Começa sozinho no slide de descanso e tem −15s, pausa, +15s e pular. No zero, toca bipes como um despertador, vibra e notifica. No APK, toca **mesmo com a tela bloqueada**.
+- **Corrida e caminhada com GPS.** A aba Aeróbico mede distância, tempo e pace e desenha o percurso no mapa. No APK, grava **mesmo com a tela bloqueada**. O mapa precisa de internet; a gravação, não. Ao abrir o mapa, a região exibida é pedida aos servidores do [OpenStreetMap](https://www.openstreetmap.org).
 - **Finalizar quando quiser.** O botão **Finalizar** abre o resumo. Ao salvar, o app preserva as séries pendentes para você retomar pelo calendário.
 - **Resumo do treino.** Mostra duração, séries, volume, comparação com o último treino e o histórico de cada exercício, com ▲/▼.
 - **Três jeitos de criar treinos:** pelo editor, pedindo ao chat com a IA local, ou importando o JSON que o ChatGPT (ou outra IA) gerar a partir do prompt pronto.
@@ -73,6 +74,11 @@ As prints usam dados fictícios.
     <td align="center"><img src="docs/screenshots/03-exercicio.png" width="230" alt="Slide de exercício" /><br /><sub><b>Exercício</b><br />última vez, gráfico e séries</sub></td>
     <td align="center"><img src="docs/screenshots/04-descanso.png" width="230" alt="Descanso entre séries" /><br /><sub><b>Descanso</b><br />entre séries, volta para a próxima</sub></td>
     <td align="center"><img src="docs/screenshots/05-resumo.png" width="230" alt="Resumo do treino" /><br /><sub><b>Resumo</b><br />hoje comparado aos treinos anteriores</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/15-aerobico.png" width="230" alt="Corrida em andamento com distância, pace e mapa" /><br /><sub><b>Aeróbico</b><br />distância, tempo e pace ao vivo</sub></td>
+    <td align="center"><img src="docs/screenshots/16-percurso.png" width="230" alt="Percurso finalizado no mapa com o pace por km" /><br /><sub><b>Percurso</b><br />rota no mapa e pace por km</sub></td>
+    <td align="center"><img src="docs/screenshots/17-percursos.png" width="230" alt="Início da corrida e lista de percursos" /><br /><sub><b>Percursos</b><br />GPS pronto e corridas salvas</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/06-historico.png" width="230" alt="Histórico por exercício" /><br /><sub><b>Histórico</b><br />evolução de cada exercício</sub></td>
@@ -100,7 +106,7 @@ Treinos ──▶ Iniciar ──▶ Visão geral
         ┌──────────────────────────────────────────┐
         │  Exercício: preencha reps/peso e marque ✓ │◀───┐
         └──────────────────────────────────────────┘    │ série pendente:
-                            │ arraste                    │ "Resetar e voltar
+                            │ automático                 │ "Resetar e voltar
                             ▼                            │  para a série N"
                     ┌───────────────┐                    │
                     │  Descanso ⏰  │────────────────────┘
@@ -110,7 +116,7 @@ Treinos ──▶ Iniciar ──▶ Visão geral
                     Próximo exercício … ──▶ Resumo ──▶ Salvar
 ```
 
-- O descanso vem depois de **cada série**. Ele começa sozinho quando você marca uma série (✓) e arrasta para baixo.
+- O descanso vem depois de **cada série**. Ao marcar uma série (✓), o app vai até ele e o timer começa sozinho.
 - Quando o timer acaba, o botão decide o caminho: se falta série, **Resetar e voltar para a série N**; se todas estão marcadas, **Parar e ir para o próximo exercício**.
 - A rolagem é livre: dá para espiar os outros exercícios a qualquer momento. Passar por um descanso só olhando não dispara o timer (use ▶ para iniciar na mão).
 - **Editar** durante o treino altera a sessão e preserva o modelo. Cada série tem uma anotação própria. Use kg, lb, quantidade de placas ou número da placa. O app converte lb em kg para o volume e desconsidera placas de massa desconhecida.
@@ -458,6 +464,8 @@ Guarde a pasta `android/keystore/` fora do Git para assinar as próximas versõe
 │   ├── home.js            página inicial: sequência, sugestão e estatísticas
 │   ├── workouts.js        lista e editor de treinos
 │   ├── player.js          slides, registro de séries, timer, resumo
+│   ├── runs.js            corrida: GPS, pace, percurso no mapa
+│   ├── leaflet.js         mapa (Leaflet 1.9.4)
 │   ├── sessions.js        edição e retomada de sessões
 │   ├── panel.js           calendário e painéis de detalhes
 │   ├── sync.js            envio manual e status da sincronização
@@ -480,6 +488,8 @@ Guarde a pasta `android/keystore/` fora do Git para assinar as próximas versõe
 ## Créditos
 
 - Ícones: [Lucide](https://lucide.dev) (licença ISC). Ficam embutidos em `js/icons.js`, então o app funciona offline.
+
+- Mapa: [Leaflet](https://leafletjs.com) (licença BSD-2-Clause), com dados © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 ## Roadmap
 
