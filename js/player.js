@@ -204,7 +204,7 @@ const Player = {
         <button class="btn sm" data-act="addset" data-ex="${i}">${ic('plus')} Série</button>
         <button class="btn sm ghost" data-act="rmset" data-ex="${i}">${ic('minus')} Série</button>
       </div>
-    </div>${this.hint('Marque a série e arraste para o descanso')}`;
+    </div>${this.hint('Marque a série para ir ao descanso')}`;
   },
 
   renderRest(i, idx) {
@@ -498,7 +498,12 @@ const Player = {
     row.classList.toggle('done', s.done);
     Store.save();
     this.afterSetsChange(i);
-    if (s.done) toast(this.exDone(i) ? 'Exercício concluído! Arraste para o descanso' : `Série ${k + 1} feita. Arraste para o descanso`);
+    if (!s.done) return;
+    toast(this.exDone(i) ? 'Exercício concluído!' : `Série ${k + 1} feita`);
+    // vai para o descanso, onde o timer começa sozinho; corrigindo uma sessão antiga, fica onde está
+    if (this.A.editOnly) return;
+    document.activeElement?.blur();
+    this.goTo(this.restIdx(i));
   },
 
   afterSetsChange(i) {

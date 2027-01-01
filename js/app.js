@@ -1,6 +1,6 @@
 // Inicialização e navegação entre abas
 const App = {
-  titles: { treinos: 'Treinos', historico: 'Histórico', chat: 'Chat', importar: 'Importar treino' },
+  titles: { treinos: 'Treinos', aerobico: 'Aeróbico', historico: 'Histórico', chat: 'Chat', importar: 'Importar treino' },
   view: 'treinos',
 
   go(view) {
@@ -9,6 +9,7 @@ const App = {
     $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
     $('#topTitle').textContent = this.titles[view];
     if (view === 'treinos') Workouts.render();
+    Runs.show(view === 'aerobico');
     if (view === 'historico') History.render();
     if (view === 'chat') Chat.render();
     if (view === 'importar') Importer.render();
@@ -40,6 +41,7 @@ const App = {
     Workouts.bind();
     Player.bind();
     History.bind();
+    Runs.bind();
     Chat.bind();
     Importer.bind();
     const start = location.hash.slice(1);

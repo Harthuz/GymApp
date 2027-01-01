@@ -109,9 +109,9 @@ const History = {
       try {
         const data = JSON.parse(await f.text());
         if (!Array.isArray(data.workouts) || !Array.isArray(data.sessions)) throw new Error('Arquivo não é um backup deste app');
-        if (!confirm(`Restaurar backup com ${data.workouts.length} treinos e ${data.sessions.length} sessões? Isso substitui os dados atuais.`)) return;
+        if (!confirm(`Restaurar backup com ${data.workouts.length} treinos e ${data.sessions.length} sessões${data.runs ? ` e ${data.runs.length} percursos` : ''}? Isso substitui os dados atuais.`)) return;
         Player.stopTimer();
-        Store.state = Object.assign(Store.defaults(), data, { chat: Store.state.chat, settings: data.settings || Store.state.settings });
+        Store.state = Object.assign(Store.defaults(), { runs: Store.state.runs }, data, { chat: Store.state.chat, settings: data.settings || Store.state.settings });
         Exercises.migrate(Store.state);
         Store.save();
         Player.restoreTimer();

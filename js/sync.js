@@ -12,8 +12,8 @@ const Sync = {
   },
 
   payload() {
-    const { version, exercises, workouts, sessions, active } = Store.state;
-    return JSON.stringify({ version, exercises, workouts, sessions, active });
+    const { version, exercises, workouts, sessions, active, runs } = Store.state;
+    return JSON.stringify({ version, exercises, workouts, sessions, active, runs });
   },
 
   changed() {
@@ -44,7 +44,7 @@ const Sync = {
   },
 
   open() {
-    Panel.show('Sincronização', `<p class="muted small">Opcional · celular → PostgreSQL. Cada envio substitui a cópia remota dos exercícios, treinos, sessões e treino em andamento. Conversas e configurações ficam neste aparelho.</p>
+    Panel.show('Sincronização', `<p class="muted small">Opcional · celular → PostgreSQL. Cada envio substitui a cópia remota dos exercícios, treinos, sessões, treino em andamento e percursos de corrida (com a localização). Conversas e configurações ficam neste aparelho.</p>
       <p id="syncStatus" role="status"></p>
       <form id="syncForm">
         <label>IPv4 do computador na VPN<input id="syncIp" placeholder="10.8.0.1" required value="${esc(this.config.ip)}"></label>

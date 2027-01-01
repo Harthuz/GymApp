@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS gymapp_snapshot (
   synced_at timestamptz NOT NULL DEFAULT now()
 );
 COMMENT ON COLUMN gymapp_snapshot.payload IS
-  '{ version, exercises[], workouts[], sessions[], active }';
+  '{ version, exercises[], workouts[], sessions[], active, runs[] }';
 
 -- As visões abaixo leem o JSON como tabelas. Cópias enviadas por versões
 -- anteriores ao catálogo não têm "exercises" nem "exerciseId".
@@ -67,5 +67,19 @@ FROM gymapp_snapshot
 CROSS JOIN LATERAL jsonb_array_elements(payload->'sessions') AS s
 CROSS JOIN LATERAL jsonb_array_elements(s->'exercises') WITH ORDINALITY AS e(item, pos)
 CROSS JOIN LATERAL jsonb_array_elements(e.item->'sets') WITH ORDINALITY AS r(item, pos);
+
+-- Corridas e caminhadas, uma por linha. route = trechos de [latitude, longitude].
+CREATE OR REPLACE VIEW gymapp_runs AS
+SELECT r->>'id' AS run_id,
+       r->>'type' AS type,
+       to_timestamp((r->>'startedAt')::bigint / 1000.0) AS started_at,
+       to_timestamp((r->>'finishedAt')::bigint / 1000.0) AS finished_at,
+       (r->>'distance')::numeric AS distance_m,
+       (r->>'secs')::numeric AS moving_seconds,
+       (r->>'secs')::numeric / NULLIF((r->>'distance')::numeric / 1000, 0) AS pace_seconds_per_km,
+       r->'splits' AS splits,
+       r->'route' AS route
+FROM gymapp_snapshot
+CROSS JOIN LATERAL jsonb_array_elements(COALESCE(payload->'runs', '[]')) AS r;
 
 COMMIT;

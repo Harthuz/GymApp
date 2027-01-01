@@ -3,6 +3,18 @@
 Todas as mudanças relevantes do projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [SemVer](https://semver.org/lang/pt-BR/).
 A seção da versão é usada automaticamente como nota do Release no GitHub.
 
+## [1.3.0] - 2027-01-01
+
+### Adicionado
+- **Aba Aeróbico.** Grave corridas e caminhadas pelo GPS: distância, tempo, pace médio e pace atual, com o percurso desenhado no mapa.
+- No APK, a gravação continua com a tela bloqueada e com o app em segundo plano. Uma notificação fica visível enquanto isso.
+- Ao finalizar, veja o mapa do percurso e o pace de cada quilômetro. Os percursos contam na sequência de dias e aparecem no calendário, no backup e na sincronização.
+- O banco ganhou a visão `gymapp_runs` em `sync/schema.sql`.
+
+### Alterado
+- Marcar uma série leva direto ao descanso, e o timer começa sozinho.
+- A sincronização envia também os percursos, com a localização. Atualize e reinicie o serviço no computador para gravá-los.
+
 ## [1.2.0] - 2026-12-24
 
 ### Adicionado

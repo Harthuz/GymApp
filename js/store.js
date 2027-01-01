@@ -11,6 +11,7 @@ const Store = {
       workouts: [],
       sessions: [],   // treinos finalizados
       active: null,   // treino em andamento
+      runs: [],       // percursos finalizados (js/runs.js)
       chat: [],       // histórico do chat
       settings: { aiUrl: '', aiModel: '', aiKey: '' },
     };

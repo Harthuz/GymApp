@@ -14,6 +14,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="css/leaflet.css" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -33,6 +34,12 @@
       </div>
       <button class="btn block list-toggle" id="btnToggleList" aria-expanded="false"></button>
       <div id="workoutList" class="list"></div>
+    </section>
+
+    <!-- AERÓBICO (js/runs.js) -->
+    <section class="view" id="view-aerobico">
+      <div id="runLive"></div>
+      <div id="runList"></div>
     </section>
 
     <!-- HISTÓRICO -->
@@ -107,6 +114,7 @@
 
   <nav class="tabbar">
     <button class="tab active" data-view="treinos"><svg class="ic" aria-hidden="true"><use href="#i-dumbbell"/></svg>Treinos</button>
+    <button class="tab" data-view="aerobico"><svg class="ic" aria-hidden="true"><use href="#i-footprints"/></svg>Aeróbico</button>
     <button class="tab" data-view="historico"><svg class="ic" aria-hidden="true"><use href="#i-chart-line"/></svg>Histórico</button>
     <button class="tab" data-view="chat"><svg class="ic" aria-hidden="true"><use href="#i-message-circle"/></svg>Chat</button>
     <button class="tab" data-view="importar"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Importar</button>
@@ -155,6 +163,8 @@
   <script src="js/home.js"></script>
   <script src="js/workouts.js"></script>
   <script src="js/player.js"></script>
+  <script src="js/leaflet.js"></script>
+  <script src="js/runs.js"></script>
   <script src="js/history.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/import.js"></script>

@@ -38,7 +38,7 @@ const Home = {
 
   // ---------- sequência ----------
   streak() {
-    const days = new Set(Store.state.sessions.map(s => dayKey(s.startedAt)));
+    const days = new Set([...Store.state.sessions, ...Store.state.runs].map(s => dayKey(s.startedAt)));
     const today = startOfDay(Date.now());
     const trainedToday = days.has(dayKey(today));
     // a sequência continua viva até o fim de hoje: conta a partir de hoje ou de ontem
@@ -160,7 +160,8 @@ const Home = {
     const vols = [];
     for (let i = 0; i < nDays; i++) {
       const d = addDays(a, i);
-      vols.push(this.sessionStats(this.between(d, addDays(d, 1))).volume + (this.between(d, addDays(d, 1)).length ? 0.001 : 0));
+      const end = addDays(d, 1), list = this.between(d, end);
+      vols.push(this.sessionStats(list).volume + (list.length || Runs.between(d, end).length ? 0.001 : 0));
     }
     const max = Math.max(...vols, 1);
     const trained = vols.filter(v => v > 0).length;

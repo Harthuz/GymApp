@@ -46,7 +46,7 @@ main { padding: 16px; max-width: 720px; margin: 0 auto; }
 /* tab bar */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: #111419; border-top: 1px solid var(--line);
   padding-bottom: var(--safe-b);
 }
@@ -384,3 +384,30 @@ details summary { cursor: pointer; font-weight: 600; display: flex; align-items:
   .player-top { gap:5px; }
   .player-top .btn, .tools .btn { font-size:.75rem; padding:7px; }
 }
+
+/* Aeróbico */
+/* espaço para o contador flutuante do treino não cobrir a distância */
+body:has(#floatingTimer:not(.hidden)) #view-aerobico { padding-top:44px; }
+.tab { position:relative; }
+.tab.live::after { content:""; position:absolute; top:7px; left:calc(50% + 11px); width:8px; height:8px; border-radius:50%; background:var(--danger); }
+.run-map { height:38dvh; min-height:220px; border-radius:var(--radius); border:1px solid var(--line); background:#14171c; overflow:hidden; position:relative; z-index:0; margin-bottom:12px; }
+/* mapa claro do OpenStreetMap ajustado ao tema escuro */
+.run-map .leaflet-tile-pane { filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.5); }
+.run-map.leaflet-container { background:#14171c; font:inherit; }
+.run-map .leaflet-control-attribution { background:#0d0f12b3; color:var(--muted); font-size:10px; }
+.run-map .leaflet-control-attribution a { color:inherit; }
+.gps { display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:.9rem; color:#c9ced8; }
+.gps::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--muted); flex:none; }
+.gps.ok::before { background:var(--up); } .gps.wait::before { background:#ff9f43; } .gps.bad::before { background:var(--danger); }
+.run-dist { text-align:center; margin:2px 0 10px; }
+.run-dist b { font-size:4.2rem; line-height:1; font-variant-numeric:tabular-nums; }
+.run-dist span { color:var(--muted); margin-left:6px; }
+.run-nums { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+.run-nums div { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 4px; text-align:center; }
+.run-nums b { display:block; font-size:1.35rem; font-variant-numeric:tabular-nums; } .run-nums span { font-size:.74rem; color:var(--muted); }
+.run-btns { display:flex; gap:10px; margin-bottom:22px; } .run-btns .btn { flex:1; min-height:54px; font-size:1.05rem; }
+.run-card { display:flex; align-items:center; gap:14px; width:100%; text-align:left; color:inherit; font:inherit; cursor:pointer; padding:12px; }
+.run-card svg.route { width:60px; height:60px; flex:none; background:var(--card2); border-radius:10px; }
+.run-card b { font-size:1.1rem; } .run-card div { min-width:0; }
+.split { display:grid; grid-template-columns:44px 1fr 48px; gap:10px; align-items:center; font-size:.9rem; padding:4px 0; font-variant-numeric:tabular-nums; }
+.split i { height:12px; border-radius:0 4px 4px 0; background:var(--accent); } .split span:last-child { text-align:right; }

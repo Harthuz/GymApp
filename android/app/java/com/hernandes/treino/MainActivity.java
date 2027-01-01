@@ -10,11 +10,16 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Looper;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -45,12 +50,24 @@ public class MainActivity extends Activity {
     static final String START_URL = "https://" + HOST + "/index.html#treinos";
     static final int REQ_FILE = 1001;
     static final int REQ_NOTIF = 1002;
+    static final int REQ_LOCATION = 1003;
 
     /** true enquanto o app está na tela: aí o próprio app web toca o alarme. */
     static volatile boolean foreground = false;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+
+    // prévia do GPS na aba Aeróbico, antes de iniciar (o percurso em si é gravado pelo RunService)
+    private boolean wantPreview = false;
+    private boolean previewing = false;
+    private volatile Location lastLocation;
+    private final LocationListener preview = new LocationListener() {
+        @Override public void onLocationChanged(Location l) { lastLocation = l; }
+        @Override public void onProviderEnabled(String provider) { }
+        @Override public void onProviderDisabled(String provider) { }
+        @Override @SuppressWarnings("deprecation") public void onStatusChanged(String provider, int status, Bundle extras) { }
+    };
 
     private static final Map<String, String> MIME = new HashMap<String, String>();
     static {
@@ -107,11 +124,31 @@ public class MainActivity extends Activity {
         foreground = true;
         web.onResume();
         AlarmReceiver.clearNotification(this);
+        updatePreview();
+    }
+
+    /** Liga a prévia só com o app na tela e a aba aberta. */
+    private void updatePreview() {
+        boolean on = wantPreview && foreground && RunService.granted(this);
+        if (on == previewing) return;
+        LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        try {
+            if (on) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, preview, Looper.getMainLooper());
+            else lm.removeUpdates(preview);
+            previewing = on;
+        } catch (RuntimeException ignored) { /* aparelho sem GPS */ }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == REQ_LOCATION) updatePreview();
     }
 
     @Override
     protected void onPause() {
         foreground = false;
+        updatePreview();
         // não chamamos web.onPause()/pauseTimers(): o timer continua rodando em segundo plano
         super.onPause();
     }
@@ -276,6 +313,74 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() { Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show(); }
             });
+        }
+
+        // ---------- corrida (js/runs.js) ----------
+
+        /** {"perm":bool,"on":bool,"running":bool,"fix":[horaMs,lat,lng,precisao]|null} */
+        @JavascriptInterface
+        public String gpsStatus() {
+            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            boolean on = false;
+            try { on = lm.isProviderEnabled(LocationManager.GPS_PROVIDER); } catch (RuntimeException ignored) { }
+            Location l = lastLocation;
+            return "{\"perm\":" + RunService.granted(MainActivity.this) + ",\"on\":" + on
+                    + ",\"running\":" + RunService.running
+                    + ",\"fix\":" + (l == null ? "null" : "[" + RunService.format(l) + "]") + "}";
+        }
+
+        @JavascriptInterface
+        public void gpsPreview(final boolean on) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { wantPreview = on; updatePreview(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void askLocation() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOCATION);
+                }
+            });
+        }
+
+        /** Abre as configurações: do app (permissão) ou de localização (GPS desligado). */
+        @JavascriptInterface
+        public void openLocationSettings(boolean app) {
+            startActivity(app
+                    ? new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))
+                    : new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+        }
+
+        /** Começa (fresh) ou continua a gravação. base = início do cronômetro mostrado na notificação. */
+        @JavascriptInterface
+        public boolean runStart(boolean fresh, double base) {
+            if (!RunService.granted(MainActivity.this)) return false;
+            if (fresh) RunService.reset(MainActivity.this);
+            return runCommand(RunService.ACTION_RESUME, (long) base);
+        }
+
+        @JavascriptInterface
+        public boolean runPause() { return runCommand(RunService.ACTION_PAUSE, 0); }
+
+        @JavascriptInterface
+        public String runPoints(int from) { return RunService.points(MainActivity.this, from); }
+
+        @JavascriptInterface
+        public void runStop() {
+            stopService(new Intent(MainActivity.this, RunService.class));
+            RunService.reset(MainActivity.this);
+        }
+
+        private boolean runCommand(String action, long base) {
+            try {
+                startForegroundService(new Intent(MainActivity.this, RunService.class).setAction(action).putExtra("base", base));
+                return true;
+            } catch (RuntimeException e) {
+                return false;
+            }
         }
 
         @JavascriptInterface

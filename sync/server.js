@@ -43,10 +43,10 @@ async function handle(req, res) {
       if (size > 16 * 1024 * 1024) return end(413);
       chunks.push(chunk);
     }
-    const { version, exercises = [], workouts, sessions, active } = JSON.parse(Buffer.concat(chunks).toString());
-    if (version !== 1 || !Array.isArray(exercises) || !Array.isArray(workouts) || !Array.isArray(sessions) ||
+    const { version, exercises = [], workouts, sessions, active, runs = [] } = JSON.parse(Buffer.concat(chunks).toString());
+    if (version !== 1 || !Array.isArray(exercises) || !Array.isArray(workouts) || !Array.isArray(sessions) || !Array.isArray(runs) ||
       !(active === null || (Array.isArray(active.logs) && Array.isArray(active.exercises)))) return end(400);
-    payload = { version, exercises, workouts, sessions, active };
+    payload = { version, exercises, workouts, sessions, active, runs };
   } catch { return end(400); }
   try {
     await pool.query(`INSERT INTO gymapp_snapshot (id, payload) VALUES (1, $1)
