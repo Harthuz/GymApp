@@ -3,6 +3,17 @@
 Todas as mudanças relevantes do projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [SemVer](https://semver.org/lang/pt-BR/).
 A seção da versão é usada automaticamente como nota do Release no GitHub.
 
+## [1.4.0] - 2027-01-01
+
+### Adicionado
+- **Corrida e caminhada na esteira.** Sem GPS nem mapa: o tempo e a distância vêm dos passos, também com a tela bloqueada. Ao pausar, corrija com a distância do painel da esteira; o app ajusta a sua passada para as próximas estimativas.
+
+### Corrigido
+- **Aba Aeróbico parada em "Procurando o sinal do GPS".** O app dependia só dos satélites. Agora usa também a posição por Wi-Fi e antenas enquanto eles não respondem.
+- O botão **Iniciar** não fica mais bloqueado com sinal fraco.
+- Com sinal fraco ou sem sinal, a distância e o pace são **estimados pelos passos** (ou pela posição aproximada, se o celular não tiver o sensor). Quando o sinal volta, o GPS reassume sem contar o trecho duas vezes. O app pede a permissão de atividade física e marca a distância como "aprox.".
+- O mapa abre na última posição conhecida, e a busca mostra quantos satélites estão visíveis.
+
 ## [1.3.0] - 2027-01-01
 
 ### Adicionado

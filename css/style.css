@@ -396,7 +396,7 @@ body:has(#floatingTimer:not(.hidden)) #view-aerobico { padding-top:44px; }
 .run-map.leaflet-container { background:#14171c; font:inherit; }
 .run-map .leaflet-control-attribution { background:#0d0f12b3; color:var(--muted); font-size:10px; }
 .run-map .leaflet-control-attribution a { color:inherit; }
-.gps { display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:.9rem; color:#c9ced8; }
+.gps { min-height:2.8em; display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:.9rem; color:#c9ced8; }
 .gps::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--muted); flex:none; }
 .gps.ok::before { background:var(--up); } .gps.wait::before { background:#ff9f43; } .gps.bad::before { background:var(--danger); }
 .run-dist { text-align:center; margin:2px 0 10px; }
@@ -408,6 +408,7 @@ body:has(#floatingTimer:not(.hidden)) #view-aerobico { padding-top:44px; }
 .run-btns { display:flex; gap:10px; margin-bottom:22px; } .run-btns .btn { flex:1; min-height:54px; font-size:1.05rem; }
 .run-card { display:flex; align-items:center; gap:14px; width:100%; text-align:left; color:inherit; font:inherit; cursor:pointer; padding:12px; }
 .run-card svg.route { width:60px; height:60px; flex:none; background:var(--card2); border-radius:10px; }
+.run-card .ic.route { width:60px; height:60px; padding:16px; flex:none; background:var(--card2); border-radius:10px; color:var(--accent); }
 .run-card b { font-size:1.1rem; } .run-card div { min-width:0; }
 .split { display:grid; grid-template-columns:44px 1fr 48px; gap:10px; align-items:center; font-size:.9rem; padding:4px 0; font-variant-numeric:tabular-nums; }
 .split i { height:12px; border-radius:0 4px 4px 0; background:var(--accent); } .split span:last-child { text-align:right; }

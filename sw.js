@@ -1,6 +1,6 @@
 // Service worker do PWA
 // Ao mudar qualquer arquivo do app, aumente VERSION para o celular baixar a nova versão.
-const VERSION = 'v11';
+const VERSION = 'v12';
 const CACHE = 'gymapp-' + VERSION;
 const ASSETS = [
   './', 'index.html', 'css/style.css', 'css/leaflet.css', 'manifest.webmanifest', 'icon.svg',

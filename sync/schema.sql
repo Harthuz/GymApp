@@ -78,7 +78,9 @@ SELECT r->>'id' AS run_id,
        (r->>'secs')::numeric AS moving_seconds,
        (r->>'secs')::numeric / NULLIF((r->>'distance')::numeric / 1000, 0) AS pace_seconds_per_km,
        r->'splits' AS splits,
-       r->'route' AS route
+       r->'route' AS route,
+       (r->>'approx')::numeric AS estimated_m,
+       COALESCE((r->>'indoor')::boolean, false) AS treadmill
 FROM gymapp_snapshot
 CROSS JOIN LATERAL jsonb_array_elements(COALESCE(payload->'runs', '[]')) AS r;
 

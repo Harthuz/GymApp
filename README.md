@@ -53,7 +53,7 @@
 - **Registro rápido de séries.** Os campos já vêm preenchidos com os valores da última vez. Se você repetiu, basta tocar em ✓: o app vai para o descanso e o timer começa.
 - **Evolução por exercício.** Cada exercício mostra a carga máxima de cada treino em gráfico, o seu recorde e o que você fez na última vez.
 - **Timer de descanso entre séries.** Começa sozinho no slide de descanso e tem −15s, pausa, +15s e pular. No zero, toca bipes como um despertador, vibra e notifica. No APK, toca **mesmo com a tela bloqueada**.
-- **Corrida e caminhada com GPS.** A aba Aeróbico mede distância, tempo e pace e desenha o percurso no mapa. No APK, grava **mesmo com a tela bloqueada**. O mapa precisa de internet; a gravação, não. Ao abrir o mapa, a região exibida é pedida aos servidores do [OpenStreetMap](https://www.openstreetmap.org).
+- **Corrida e caminhada com GPS.** A aba Aeróbico mede distância, tempo e pace e desenha o percurso no mapa. No APK, grava **mesmo com a tela bloqueada** e, com sinal fraco, estima a distância pelos passos. Também há o modo **esteira**, sem GPS, que aprende o tamanho da sua passada quando você informa a distância do painel. O mapa precisa de internet; a gravação, não. Ao abrir o mapa, a região exibida é pedida aos servidores do [OpenStreetMap](https://www.openstreetmap.org).
 - **Finalizar quando quiser.** O botão **Finalizar** abre o resumo. Ao salvar, o app preserva as séries pendentes para você retomar pelo calendário.
 - **Resumo do treino.** Mostra duração, séries, volume, comparação com o último treino e o histórico de cada exercício, com ▲/▼.
 - **Três jeitos de criar treinos:** pelo editor, pedindo ao chat com a IA local, ou importando o JSON que o ChatGPT (ou outra IA) gerar a partir do prompt pronto.

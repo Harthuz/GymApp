@@ -11,13 +11,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Location;
-import android.location.LocationListener;
-import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
-import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.View;
@@ -51,6 +48,7 @@ public class MainActivity extends Activity {
     static final int REQ_FILE = 1001;
     static final int REQ_NOTIF = 1002;
     static final int REQ_LOCATION = 1003;
+    static final int REQ_STEPS = 1004;
 
     /** true enquanto o app está na tela: aí o próprio app web toca o alarme. */
     static volatile boolean foreground = false;
@@ -62,12 +60,7 @@ public class MainActivity extends Activity {
     private boolean wantPreview = false;
     private boolean previewing = false;
     private volatile Location lastLocation;
-    private final LocationListener preview = new LocationListener() {
-        @Override public void onLocationChanged(Location l) { lastLocation = l; }
-        @Override public void onProviderEnabled(String provider) { }
-        @Override public void onProviderDisabled(String provider) { }
-        @Override @SuppressWarnings("deprecation") public void onStatusChanged(String provider, int status, Bundle extras) { }
-    };
+    private Gps preview;
 
     private static final Map<String, String> MIME = new HashMap<String, String>();
     static {
@@ -131,18 +124,23 @@ public class MainActivity extends Activity {
     private void updatePreview() {
         boolean on = wantPreview && foreground && RunService.granted(this);
         if (on == previewing) return;
-        LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         try {
-            if (on) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, preview, Looper.getMainLooper());
-            else lm.removeUpdates(preview);
+            if (preview == null) preview = new Gps(this, new Gps.Sink() {
+                @Override public void onFix(Location l) { lastLocation = l; }
+            });
+            if (on) {
+                if (lastLocation == null) lastLocation = preview.last();
+                preview.start();
+            } else preview.stop();
             previewing = on;
-        } catch (RuntimeException ignored) { /* aparelho sem GPS */ }
+        } catch (RuntimeException ignored) { /* permissão retirada */ }
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
         if (code == REQ_LOCATION) updatePreview();
+        if (code == REQ_STEPS && RunService.stepsGranted(this)) RunService.stepsAllowed();
     }
 
     @Override
@@ -317,15 +315,15 @@ public class MainActivity extends Activity {
 
         // ---------- corrida (js/runs.js) ----------
 
-        /** {"perm":bool,"on":bool,"running":bool,"fix":[horaMs,lat,lng,precisao]|null} */
+        /** {"perm":bool,"on":bool,"running":bool,"sats":[visíveis,em uso],"steps":"ok|ask|none","fix":[horaMs,lat,lng,precisao]|null} */
         @JavascriptInterface
         public String gpsStatus() {
-            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-            boolean on = false;
-            try { on = lm.isProviderEnabled(LocationManager.GPS_PROVIDER); } catch (RuntimeException ignored) { }
             Location l = lastLocation;
-            return "{\"perm\":" + RunService.granted(MainActivity.this) + ",\"on\":" + on
+            return "{\"perm\":" + RunService.granted(MainActivity.this) + ",\"on\":" + Gps.enabled(MainActivity.this)
                     + ",\"running\":" + RunService.running
+                    + ",\"sats\":[" + Gps.seen + "," + Gps.used + "]"
+                    + ",\"steps\":\"" + (RunService.stepSensor(MainActivity.this) == null ? "none"
+                            : RunService.stepsGranted(MainActivity.this) ? "ok" : "ask") + "\""
                     + ",\"fix\":" + (l == null ? "null" : "[" + RunService.format(l) + "]") + "}";
         }
 
@@ -346,6 +344,15 @@ public class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface
+        public void askSteps() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (Build.VERSION.SDK_INT >= 29) requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, REQ_STEPS);
+                }
+            });
+        }
+
         /** Abre as configurações: do app (permissão) ou de localização (GPS desligado). */
         @JavascriptInterface
         public void openLocationSettings(boolean app) {
@@ -356,14 +363,14 @@ public class MainActivity extends Activity {
 
         /** Começa (fresh) ou continua a gravação. base = início do cronômetro mostrado na notificação. */
         @JavascriptInterface
-        public boolean runStart(boolean fresh, double base) {
-            if (!RunService.granted(MainActivity.this)) return false;
+        public boolean runStart(boolean fresh, double base, boolean indoor) {
+            if (!(indoor ? RunService.stepsGranted(MainActivity.this) : RunService.granted(MainActivity.this))) return false;
             if (fresh) RunService.reset(MainActivity.this);
-            return runCommand(RunService.ACTION_RESUME, (long) base);
+            return runCommand(RunService.ACTION_RESUME, (long) base, indoor);
         }
 
         @JavascriptInterface
-        public boolean runPause() { return runCommand(RunService.ACTION_PAUSE, 0); }
+        public boolean runPause(boolean indoor) { return runCommand(RunService.ACTION_PAUSE, 0, indoor); }
 
         @JavascriptInterface
         public String runPoints(int from) { return RunService.points(MainActivity.this, from); }
@@ -374,9 +381,9 @@ public class MainActivity extends Activity {
             RunService.reset(MainActivity.this);
         }
 
-        private boolean runCommand(String action, long base) {
+        private boolean runCommand(String action, long base, boolean indoor) {
             try {
-                startForegroundService(new Intent(MainActivity.this, RunService.class).setAction(action).putExtra("base", base));
+                startForegroundService(new Intent(MainActivity.this, RunService.class).setAction(action).putExtra("base", base).putExtra("indoor", indoor));
                 return true;
             } catch (RuntimeException e) {
                 return false;
